@@ -1,0 +1,48 @@
+{
+  "name": "egret",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Fly an egret over real cities by tilting an I2C sensor: a Dart over Bluetooth, a USB-to-I2C bridge, or the arrow keys",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/sw.mjs && node scripts/spa404.mjs",
+    "preview": "vite preview",
+    "fetch": "node scripts/fetch.mjs",
+    "pack": "node scripts/pack.mjs",
+    "lint": "eslint",
+    "test": "node --test \"test/*.test.js\"",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "atiic": "github:aguegu/atiic#1.9.2",
+    "three": "0.187.0",
+    "vue": "3.5.47",
+    "vue-router": "5.7.1",
+    "workbox-window": "7.4.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@mapbox/vector-tile": "3.0.0",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-vue": "6.1.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.13.0",
+    "geotiff": "3.0.5",
+    "globals": "17.15.0",
+    "pbf": "5.2.1",
+    "playwright-core": "1.66.0",
+    "pmtiles": "4.5.0",
+    "pngjs": "7.0.0",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.2",
+    "workbox-build": "7.4.1"
+  },
+  "overrides": {
+    "minimatch": "11.0.4",
+    "workbox-build": {
+      "glob": "14.0.3"
+    }
+  }
+}
