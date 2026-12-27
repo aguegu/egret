@@ -20,7 +20,7 @@ description: "Add a city to Egret with birdseye (cities/<slug>.js, npm run fetch
    `/<slug>?at=x,z,heading,height` for a still view.
 5. The credits in its header are the sources used; a new source goes in
    `CREDITS.md` too.
-6. Run the skill `check-egret`; note it in `releases.md`.
+6. Run the skill `check-egret`; note it in `CHANGELOG.md`.
 
 Published maps are regulated in some countries, mainland China among them:
 the owner checks that before a release.

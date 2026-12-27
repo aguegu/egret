@@ -1,6 +1,6 @@
-# Releases
+# Changelog
 
-The changelog, newest first.
+Newest first.
 
 ## 0.1.0 (not released)
 

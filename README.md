@@ -32,7 +32,7 @@ recorded height, so most are estimated from their size and neighbourhood.
 
 ## Changelog
 
-What changed in each version, from the first: [releases.md](releases.md).
+What changed in each version, from the first: [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits and licence
 

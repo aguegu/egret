@@ -46,5 +46,5 @@ data into one file a city. A sister of games.i2c.ninja, on the same drivers
 - Map data only from open sources, each credited in the city's file (shown
   on its page) and in `CREDITS.md`. Building heights are mostly estimates:
   say so.
-- Note each change in `releases.md`; the version in `package.json`.
+- Note each change in `CHANGELOG.md`; the version in `package.json`.
 - Commits, pushes and releases only on the owner's go.
