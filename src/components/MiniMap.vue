@@ -4,31 +4,35 @@
 import { onMounted, ref, watch } from 'vue';
 import { turnMap } from '../lib/map.js';
 import { pieceOf } from '../lib/photo.js';
+import { toCity } from '../city/load.js';
+import { cityPicture, OUTSIDE } from '../city/picture.js';
 import { groundPicture } from '../lib/ground.js';
 import { seaPicture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
 
-const props = defineProps({ hills: { type: Boolean, required: true } });
+const props = defineProps({ place: { type: Object, required: true }, city: { type: Object, default: null } }); // lib/place.js's
 
 const ACROSS_M = 3200; // the map's width: some 35 s of flight ahead
-const SIDE = 512; // px: the picture made this small once, not every frame
+const SMALL = 512, CITY = 1024; // px: the picture made this small once, not every frame
 
 const PLANE = 'M0-10c1 0 1.6 1.4 1.6 3.4V-3L11 .5v2.7L1.6 1.6V6L4.4 8v2L0 9l-4.4 1V8l2.8-2V1.6L-11 3.2V.5L-1.6-3v-3.6C-1.6-8.6-1-10 0-10z'; // from above
 
 const root = ref(null), canvas = ref(null), north = ref(null);
 let heading = 0;
-let ground = null, g = null;
+let ground = null, g = null, tile = TILE_M, across = SMALL;
 function draw() {
   const small = document.createElement('canvas');
-  small.width = small.height = SIDE;
+  across = props.city ? CITY : SMALL;
+  tile = props.city ? 2 * props.city.half : TILE_M;
+  small.width = small.height = across;
   const s = small.getContext('2d');
   s.imageSmoothingQuality = 'high';
-  s.drawImage(props.hills ? groundPicture() : seaPicture(), 0, 0, SIDE, SIDE);
+  s.drawImage(props.city ? cityPicture(props.city) : props.place.key === 'hills' ? groundPicture() : seaPicture(), 0, 0, across, across);
   g = canvas.value.getContext('2d', { alpha: false });
-  ground = g.createPattern(small, 'repeat');
+  ground = g.createPattern(small, props.city ? 'no-repeat' : 'repeat');
 }
 onMounted(draw);
-watch(() => props.hills, draw);
+watch(() => props.place, draw);
 
 defineExpose({
   // for a photo, in the page's px
@@ -44,8 +48,14 @@ defineExpose({
     const c = canvas.value, side = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2));
     if (!side) return;
     if (c.width !== side) c.width = c.height = side;
-    ground.setTransform(new DOMMatrix(turnMap(f, side / ACROSS_M, TILE_M, SIDE)));
+    const [x, z] = props.city ? toCity(f.x, f.z) : [f.x, f.z];
+    const at = { x, z, heading: f.heading - (props.city ? Math.PI / 2 : 0) }; // in the picture's axes
+    ground.setTransform(new DOMMatrix(turnMap(at, side / ACROSS_M, tile, across)));
     g.setTransform(1, 0, 0, 1, side / 2, side / 2);
+    if (props.city) {
+      g.fillStyle = OUTSIDE;
+      g.fillRect(-side / 2, -side / 2, side, side);
+    }
     g.fillStyle = ground;
     g.fillRect(-side / 2, -side / 2, side, side);
     heading = f.heading;

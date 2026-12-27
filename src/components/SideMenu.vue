@@ -2,11 +2,13 @@
 // The menu, from the left: what can be done, the switches, the credits. A
 // <dialog>, so Esc, the focus and what's behind it are the browser's to mind.
 //   sensor: which, and its readings, connected;
-//   actions: [{ name, run }]; switches: [{ name, on, flip }]
+//   actions: [{ name, run }]; switches: [{ name, on, flip }];
+//   places: [{ name, on, note, pick }]: where to fly, one of them;
+//   credits: the map data's, over a city
 import { ref } from 'vue';
 import { version } from '../../package.json';
 
-defineProps({ sensor: { type: String, default: '' }, actions: { type: Array, required: true }, switches: { type: Array, required: true } });
+defineProps({ sensor: { type: String, default: '' }, actions: { type: Array, required: true }, switches: { type: Array, required: true }, places: { type: Array, required: true }, credits: { type: Array, default: () => [] } });
 const dialog = ref(null);
 const close = () => dialog.value.close();
 function pick(action) {
@@ -31,6 +33,13 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
       <p v-if="sensor" class="mb-1 rounded-xl bg-white/10 px-3 py-2 text-sm tabular-nums">{{ sensor }}</p>
       <button v-for="a in actions" :key="a.name" type="button" :class="row" @click="pick(a)">{{ a.name }}</button>
       <hr v-if="actions.length" class="my-2 border-white/15">
+      <div role="radiogroup" aria-label="Where to fly">
+        <button v-for="p in places" :key="p.name" type="button" role="radio" :aria-checked="p.on" :class="row" @click="p.pick">
+          <span class="flex-1">{{ p.name }}<span v-if="p.note" class="ml-2 text-sm font-normal text-slate-300" role="status">{{ p.note }}</span></span>
+          <span class="h-5 w-5 rounded-full border-2" :class="p.on ? 'border-amber-300 bg-amber-300 ring-2 ring-slate-900 ring-inset' : 'border-white/40'" aria-hidden="true" />
+        </button>
+      </div>
+      <hr class="my-2 border-white/15">
       <button v-for="s in switches" :key="s.name" type="button" role="switch" :aria-checked="s.on" :class="row" @click="s.flip">
         <span class="flex-1">{{ s.name }}</span>
         <span class="h-6 w-10 rounded-full p-0.5 transition-colors" :class="s.on ? 'bg-amber-300' : 'bg-white/25'" aria-hidden="true">
@@ -41,6 +50,7 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
         Version {{ version }}<br>
         Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
         Drivers: <a href="https://github.com/aguegu/atiic" class="underline">atiic</a>
+        <template v-for="c in credits" :key="c"><br>{{ c }}</template>
       </p>
     </div>
   </dialog>

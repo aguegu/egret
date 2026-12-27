@@ -1,5 +1,5 @@
 // A photo of the flight: the scene's picture, the instruments and the map over
-// it where they are on the page, and the name in a corner,
+// it where they are on the page, the name in a corner, the map data's credit in another,
 // shared from a phone or tablet, saved as a file elsewhere.
 const SPACE = '#020617'; // behind the scene, calibrating: App.vue's bg-slate-950
 const NAME = 'Meshmass Egret';
@@ -24,7 +24,7 @@ async function paste(g, scale, { box, svg }) {
 
 // canvas: the scene over the whole page, just drawn, its picture still there:
 // copied at once; a PNG to come
-export async function develop(canvas, pieces = []) {
+export async function develop(canvas, pieces = [], credit = '') {
   const copy = document.createElement('canvas');
   copy.width = canvas.width;
   copy.height = canvas.height;
@@ -39,6 +39,9 @@ export async function develop(canvas, pieces = []) {
   g.shadowBlur = size / 3;
   g.fillStyle = 'white';
   g.fillText(NAME, copy.width - size, copy.height - size);
+  g.font = `500 ${size * 0.5}px system-ui, sans-serif`;
+  g.textAlign = 'left';
+  g.fillText(credit, size / 2, copy.height - size / 2);
   return new Promise((resolve) => { copy.toBlob(resolve, 'image/png'); });
 }
 

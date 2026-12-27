@@ -7,6 +7,9 @@
 // as a position is recorded.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
+import { createCity } from '../city/draw.js';
+import { toCity } from '../city/load.js';
+import { LOOKS } from '../city/looks.js';
 import { develop } from '../lib/photo.js';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
@@ -21,7 +24,8 @@ const props = defineProps({
   hold: { type: Number, default: 0 }, // 0-1
   covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
   dark: { type: Boolean, required: true },
-  hills: { type: Boolean, required: true }, // or the flat islands
+  place: { type: Object, required: true }, // lib/place.js's
+  city: { type: Object, default: null }, // its file, over a city
   space: { type: Boolean, required: true }, // the grid, not the clouds
 });
 
@@ -42,6 +46,7 @@ const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, OVER_HILLS = 33
 // parts this near thin out, as mist does, for the plane to be seen inside it
 const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
 const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
+const AHEAD = 500; // m: the city's haze and drawn houses centre here
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
 const CHANGE = 6; // 1/s: sky to space and back
@@ -148,6 +153,7 @@ let inSpace = props.space ? 1 : 0; // eased
 let behind = 0; // rad: the heading the camera's behind, eased
 const eye = new THREE.Vector3(), YAW = new THREE.Vector3(0, 1, 0);
 let land = null, trees = null; // lib/ground.js's, lib/trees.js's
+let town = null; // city/draw.js's
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -158,11 +164,11 @@ function celebrate(all) {
   if (all && !calm) rolled = popped;
 }
 // drawn again, as the browser doesn't keep a frame's picture: a PNG to come,
-// or null with no 3D; pieces: lib/photo.js's, put over it
-function photo(pieces) {
+// or null with no 3D; pieces: lib/photo.js's, put over it; credit: the map data's
+function photo(pieces, credit) {
   if (!renderer) return null;
   renderer.render(scene, camera);
-  return develop(canvas.value, pieces);
+  return develop(canvas.value, pieces, credit);
 }
 defineExpose({ celebrate, photo });
 
@@ -176,7 +182,7 @@ function resize() {
   renderer.setSize(w, h, false);
   cover = null; // no gliding: the page itself changed
 }
-function place(dt) {
+function frameUp(dt) {
   const { clientWidth: w, clientHeight: h } = canvas.value;
   if (!w || !h) return;
   const near = calm ? 1 : toward(GLIDE, dt);
@@ -215,20 +221,26 @@ function draw(now) {
   inSpace += ((props.space ? 1 : 0) - inSpace) * (calm ? 1 : toward(CHANGE, dt));
   floor.visible = inSpace > 0.01;
   floor.material.uniforms.opacity.value = inSpace;
-  const outside = inSpace < 0.99;
-  sea.visible = dome.visible = outside;
+  const outside = inSpace < 0.99, fading = inSpace > 0.01, hills = props.place.key === 'hills';
+  dome.visible = outside;
+  sea.visible = outside && !town;
+  if (town) {
+    town.object.visible = !fading;
+    town.object.position.set(-flight.x, -flight.altitude, -flight.z);
+    const [e, s] = toCity(flight.x + Math.cos(behind) * AHEAD, flight.z + Math.sin(behind) * AHEAD);
+    if (outside) town.update(calm ? 0 : t, e, s);
+  }
   dome.material.uniforms.opacity.value = 1 - inSpace;
   sea.position.y = -flight.altitude;
-  if (land) land.group.visible = outside && props.hills;
+  if (land) land.group.visible = outside && hills;
   // see-through only while changing: solid, the nearest is drawn first and hides the rest
-  const fading = inSpace > 0.01;
   for (const m of [sea.material, ...(land ? [land.material] : [])]) {
     if (m.transparent !== fading) m.needsUpdate = true;
     m.transparent = fading;
     m.opacity = 1 - inSpace;
   }
   if (land) land.group.position.y = -flight.altitude;
-  if (outside && props.hills) {
+  if (outside && hills) {
     land.moveTo(flight.x, flight.z);
     trees.moveTo(flight.x, flight.z);
     trees.mesh.visible = !fading;
@@ -240,7 +252,7 @@ function draw(now) {
     const to = clouds.instanceMatrix.array;
     // only those that can be seen: not in the haze, nor beside or behind the eye
     const ax = Math.cos(behind), az = Math.sin(behind);
-    const low = props.hills ? OVER_HILLS : CLOUD_LOW;
+    const low = hills || town ? OVER_HILLS : CLOUD_LOW;
     let at = 0;
     for (const { x, up: part, z, puffs } of cloudsAt) {
       const cx = around(x - flight.x), cy = low + part * (CLOUD_HIGH - low) - flight.altitude, cz = around(z - flight.z);
@@ -268,7 +280,7 @@ function draw(now) {
     sparks.instanceMatrix.needsUpdate = true;
     sparkColour.opacity = 1 - spark;
   }
-  place(dt);
+  frameUp(dt);
   renderer.render(scene, camera);
 }
 
@@ -285,12 +297,27 @@ function light() {
   scene.fog.color.copy(haze.value);
 }
 watch(() => props.dark, light, { immediate: true });
+watch(() => props.dark, () => { if (town) build(); });
 
-// the flat islands or the hills, each made when first wanted
+// the city, its colours by day or night
+function build() {
+  if (town) {
+    scene.remove(town.object);
+    town.dispose();
+  }
+  town = props.city && createCity(props.city, LOOKS[props.dark ? 'night' : 'day']);
+  if (!town) return;
+  town.object.rotation.y = -Math.PI / 2; // its x is east, the scene's is north
+  scene.add(town.object);
+}
+
+// the flat islands or the hills, each made when first wanted; or a city
 const grounds = {};
 function lay() {
-  const kind = props.hills ? 'hills' : 'flat';
-  if (props.hills && !land) {
+  build();
+  if (props.city) return;
+  const hills = props.place.key === 'hills', kind = hills ? 'hills' : 'flat';
+  if (hills && !land) {
     const ground = groundTexture();
     land = createLand(ground);
     trees = createTrees();
@@ -299,12 +326,12 @@ function lay() {
     light();
     grounds.hills = ground.clone();
   }
-  grounds.flat ??= props.hills ? undefined : seaTexture();
+  grounds.flat ??= hills ? undefined : seaTexture();
   sea.material.map = grounds[kind];
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
 }
-watch(() => props.hills, () => { if (renderer) lay(); });
+watch(() => props.place, () => { if (renderer) lay(); });
 
 onMounted(async () => {
   try {
@@ -333,6 +360,7 @@ onBeforeUnmount(() => {
     if (o.isInstancedMesh) o.dispose();
   });
   for (const map of Object.values(grounds)) map?.dispose();
+  town?.dispose();
   land?.dispose();
   trees?.dispose();
   renderer?.dispose();

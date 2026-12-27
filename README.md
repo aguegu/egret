@@ -1,8 +1,7 @@
 # Meshmass Egret
 
-One day: fly over real cities by tilting a sensor in your hand. For now, a
-plane over a sea with islands, **flown by an MPU-6050 on a Dart**, over
-Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to
+A plane over a sea with islands, over hills, or over a real city, Fuzhou,
+**flown by an MPU-6050 on a Dart**, over Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to
 dive. Made for kids: it can't crash or turn over.
 
 Connect the Dart. The first time, match the white plane in six poses, and the
@@ -32,4 +31,5 @@ Credits: [CREDITS.md](CREDITS.md).
 
 The code: [PolyForm Noncommercial 1.0.0](LICENSE), as i2c.ninja. Free for any
 noncommercial use; for commercial use, write to <support@meshmass.com>. The
-plane model is Poly by Google's, CC BY.
+plane model is Poly by Google's, CC BY. The city files:
+[ODbL 1.0](public/cities/LICENSE.md).

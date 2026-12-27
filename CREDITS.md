@@ -1,5 +1,24 @@
 # Credits
 
+## Map data
+
+The city files (`public/cities/*.city`), [ODbL 1.0](public/cities/LICENSE.md),
+are made from:
+
+- [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
+  contributors, ODbL 1.0, through [OpenFreeMap](https://openfreemap.org)'s
+  tiles, © [OpenMapTiles](https://openmaptiles.org): water, roads, parks.
+- [Overture Maps Foundation](https://overturemaps.org), buildings, ODbL
+  1.0; its outlines in East Asia by Qian Shi et al.,
+  [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931),
+  CC BY 4.0.
+- GHS-BUILT-H R2023A, European Commission, Joint Research Centre, CC BY
+  4.0: how tall each neighbourhood is, which most heights are estimated from.
+- [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+  on AWS (Mapzen and its sources): the ground's height.
+
+## The rest
+
 - The plane: [Airplane](https://poly.pizza/m/8VysVKMXN2J) by Poly by Google,
   CC BY, via [Poly Pizza](https://poly.pizza): `public/models/airplane.glb`,
   as downloaded. The credit is also in the page's menu.

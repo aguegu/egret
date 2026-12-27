@@ -46,6 +46,14 @@ async function open(seed) {
     await menu.click();
     await page.getByRole('button', { name, exact: true }).click();
   };
+  const goTo = async (name) => {
+    await menu.click();
+    const there = page.getByRole('radio', { name });
+    await there.click();
+    const came = await page.waitForFunction((e) => e.ariaChecked === 'true', await there.elementHandle(), { timeout: 20000 }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    return came;
+  };
   const flip = async (name) => {
     await menu.click();
     await page.getByRole('switch', { name }).click();
@@ -84,7 +92,7 @@ async function open(seed) {
 
   const pose = (n) => page.evaluate((detail) => { dispatchEvent(new CustomEvent('fake-pose', { detail })); }, n);
   const dials = page.getByLabel('Instruments'), altitude = async () => Number((await dials.innerText()).match(/Altitude\s+(\d+)/)?.[1]);
-  return { page, errors, connect, shot, card, menu, pick, flip, soon, inSpace, gridSeen, map, mapNow, pose, dials, altitude };
+  return { page, errors, connect, shot, card, menu, pick, flip, goTo, soon, inSpace, gridSeen, map, mapNow, pose, dials, altitude };
 }
 const NUMBERS = 'Your sensor\'s numbers';
 
@@ -171,7 +179,7 @@ async function calibrateAndFly() {
 }
 
 async function partAndMeter() {
-  const { page, errors, connect, shot, card, menu, pick, flip, soon, altitude, mapNow } = await open(SEED);
+  const { page, errors, connect, shot, card, menu, pick, flip, goTo, soon, altitude, mapNow } = await open(SEED);
   await page.goto(url);
   await connect();
   check(await soon(card, 'hidden'), 'calibrated before: straight to the sky');
@@ -223,7 +231,7 @@ async function partAndMeter() {
   await page.setViewportSize(PHONE);
   // the hills: off until they're wanted, then kept
   const flat = await mapNow();
-  await flip('Hills');
+  await goTo('Hills');
   await page.waitForTimeout(1500);
   const hilly = await mapNow();
   check(hilly.colours > 3 * flat.colours, `the hills switched on, shaded on the map: ${flat.colours} colours, then ${hilly.colours}`);
@@ -244,10 +252,19 @@ async function partAndMeter() {
   check(bad === 400, 'a broken report is refused, the server carries on');
   errors.splice(0, errors.length, ...errors.filter((e) => !/status of 400/.test(e))); // the one just made
   await menu.click();
-  check(await page.getByRole('switch', { name: 'Hills' }).getAttribute('aria-checked') === 'true', 'the hills kept over a reload');
+  check(await page.getByRole('radio', { name: 'Hills' }).getAttribute('aria-checked') === 'true', 'the hills kept over a reload');
   await page.keyboard.press('Escape');
   await flip('Timing meter');
   check(await meter.isHidden(), 'the menu switches the meter off');
+  // a city; the page small, as it's much to draw without a graphics card
+  await page.setViewportSize({ width: 360, height: 480 });
+  const wild = await mapNow();
+  check(await goTo(/Fuzhou/), 'Fuzhou comes when picked');
+  await page.waitForTimeout(3000);
+  const streets = await mapNow();
+  check(streets.colours > 1000 && streets.sum !== wild.sum && /^\d+$/.test(String(await altitude())), `flying over it, its streets on the map: ${streets.colours} colours`);
+  check(await page.getByText('© OpenStreetMap contributors, Overture Maps').isVisible(), 'the map data credited');
+  await shot('fuzhou');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.context().close(); // drawing no more, for the other part's sake
 }

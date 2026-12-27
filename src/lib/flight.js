@@ -1,7 +1,8 @@
 // How the plane flies: plain numbers, no drawing. For kids, not a simulation:
 // it can't crash, stall or turn over, however the sensor's thrown about. It
-// leans as the sensor does, up to a gentle most; it levels off by itself
-// at the top, and is lifted over hills in good time. The hand's feel is Schematik Skyflight's (nothing
+// leans as the sensor does, up to a gentle most; it levels off by itself at
+// the top, is lifted over hills and houses in good time, and turns back by
+// itself where a city ends. The hand's feel is Schematik Skyflight's (nothing
 // under a small tilt, all of it at 30 degrees, eased), written anew; here a
 // bank turns the plane, instead of sliding it along a course.
 // x, z: metres, in the scene's axes; heading: rad, 0 along +x, turning right +
@@ -19,6 +20,8 @@ const AHEAD_S = 11, LOOKS = 14; // how far ahead it looks for hills, and in how 
 const LIFT = 25; // m/s: no steeper, even for a hill turned into; then it passes closer
 const LEAST = 15; // m above the ground, whatever happens
 const EITHER_WAY = 0.3; // rad/s: and as if it turned this much more, or less
+const EDGE = 1000, BACK_IN = 300; // m from a city's edge: it turns back; and until it's this much further in
+const HOMING = 1.8; // of all the turn, a radian off the way back
 const LONGEST_S = 0.1; // a frame held up longer than this isn't made up for
 
 const DEG = 180 / Math.PI;
@@ -32,7 +35,7 @@ const gently = (deg, most) => {
   return over <= 0 ? deg : Math.sign(deg) * (half + half * Math.tanh(over / half));
 };
 
-export const takeOff = () => ({ x: 0, z: 0, heading: 0, altitude: ALTITUDE, speed: CRUISE, climb: 0, turn: 0, roll: 0, pitch: 0 });
+export const takeOff = (start = {}) => ({ x: 0, z: 0, heading: 0, altitude: ALTITUDE, speed: CRUISE, climb: 0, turn: 0, roll: 0, pitch: 0, returning: false, ...start });
 
 // m/s: how fast it must climb (or may sink, below 0) to clear what's on its
 // way, the way it's turning now
@@ -51,12 +54,17 @@ function lift(f, below) {
 }
 
 // up: the way up in the sensor's axes (x nose, y left, z top), a unit
-// vector; dt s; below(x, z): m, the ground's height. Changes f. roll: rad, right side down +; pitch: nose up +
-export function fly(f, up, dt, below = () => 0) {
+// vector; dt s; below(x, z): m, the height of the ground, or what stands on
+// it; half: m from the origin to a city's edges. Changes f. roll: rad, right
+// side down +; pitch: nose up +
+export function fly(f, up, dt, below = () => 0, half = Infinity) {
   dt = clamp(dt, 0, LONGEST_S);
   const [x, y] = up, near = 1 - Math.exp(-RESPONSE * dt);
   // by the wing's and the nose's own tilt: the sensor on its back, no jump
-  const bank = tilt(y), nose = tilt(x);
+  const nose = tilt(x), out = Math.max(Math.abs(f.x), Math.abs(f.z)) - (half - EDGE);
+  f.returning = out > 0 || (f.returning && out > -BACK_IN);
+  const off = Math.atan2(-f.z, -f.x) - f.heading, home = clamp(HOMING * Math.atan2(Math.sin(off), Math.cos(off)), -1, 1);
+  const bank = f.returning ? home * FULL : tilt(y);
   const high = (HIGHEST - f.altitude) * LEVEL_OFF, down = Math.min(high, LIFT, lift(f, below));
   const asked = push(nose) * CLIMB, climb = clamp(asked, down, high), lean = QUICKEST / DEG * dt;
   f.roll += clamp(gently(bank, MOST_BANK) / DEG - f.roll, -lean, lean);

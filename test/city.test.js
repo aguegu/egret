@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { groundAt, readBuildings, readCity, readTrees, writeBuildings, writeTrees } from '../src/city/format.js';
+import { toCity } from '../src/city/load.js';
+import { createSkyline } from '../src/city/skyline.js';
+import { fly, takeOff } from '../src/lib/flight.js';
+
+const city = readCity(gunzipSync(readFileSync(new URL('../public/cities/fuzhou.city', import.meta.url))));
+
+test('buildings and trees are read back as written', () => {
+  const list = [
+    { height: 12, look: 3, ring: [[-10.5, 4], [20, 4], [20, 30.5]] },
+    { height: 141, look: 8, ring: [[-900, -401], [-880, -401], [-880, -380], [-900, -380]] },
+  ];
+  assert.deepEqual(readBuildings(writeBuildings(list, 400), 400).flatMap((c) => c.buildings), list);
+  const trees = [[-5, 7, 9], [300, -4000, 12]];
+  assert.deepEqual(readTrees(writeTrees(trees)), trees);
+});
+
+test('Fuzhou\'s file: whole, credited', () => {
+  assert.equal(city.ground.length, city.picture ** 2);
+  assert.equal(city.shade.length, city.shadeSize ** 2);
+  assert.equal(city.relief.length, city.reliefSize ** 2);
+  assert.equal(city.cells.reduce((n, c) => n + c.buildings.length, 0), city.buildings);
+  assert.ok(city.buildings > 10000);
+  assert.ok(city.credits.some((c) => c.includes('OpenStreetMap')));
+});
+
+test('the scene\'s north and east are the city\'s', () => {
+  assert.deepEqual(toCity(100, 0).map((v) => v + 0), [0, -100]); // north is -z in the city's
+  assert.deepEqual(toCity(0, 100).map((v) => v + 0), [100, 0]);
+});
+
+test('over the city: never into a house or a hill, never out of it, gently', () => {
+  const top = createSkyline(city), below = (x, z) => top(...toCity(x, z));
+  let a = 7, nearest = Infinity, farthest = 0, jump = 0, sharpest = 0;
+  const chance = () => (a = (a * 48271) % 2147483647) / 2147483647; // the same each time
+  for (let run = 0; run < 24; run++) {
+    const f = takeOff({ x: -2900, z: 600, heading: run });
+    let up = [Math.sin(-0.7), 0, Math.cos(0.7)]; // a dive, all the way
+    for (let i = 0; i < 60 * 120; i++) {
+      if (run % 2 && i % 90 === 0) up = [Math.sin(-chance()), chance() - 0.5, 0.6];
+      const n = Math.hypot(...up), was = f.altitude;
+      fly(f, up.map((v) => v / n), 1 / 60, below, city.half);
+      nearest = Math.min(nearest, f.altitude - groundAt(city, ...toCity(f.x, f.z)), f.altitude - below(f.x, f.z));
+      farthest = Math.max(farthest, Math.abs(f.x), Math.abs(f.z));
+      jump = Math.max(jump, f.altitude - was);
+      sharpest = Math.max(sharpest, Math.abs(f.turn));
+    }
+  }
+  assert.ok(nearest > 15, `${nearest} m`);
+  assert.ok(farthest < city.half - 500 && farthest > city.half - 1000, `${farthest} m`);
+  assert.ok(jump < 0.5, `${jump} m in a frame`);
+  assert.ok(sharpest <= 0.45, `${sharpest} rad/s`);
+});

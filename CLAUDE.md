@@ -5,7 +5,8 @@ version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
 Dart over Bluetooth; 0.2.0 the plane flown by gyro and
 accelerometer, the menu, the timing meter; 0.3.0 the
 flight, its instruments, a sea with islands; 0.4.0 the
-mini map and photos; 0.5.0 hills, a switch in the menu. A static single-page app, no
+mini map and photos; 0.5.0 hills; 0.6.0 Fuzhou,
+the first real city. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on
@@ -21,9 +22,12 @@ before.
   `src/components/FlightInstruments.vue`.
   Schematik Skyflight has no licence: its ideas, never its code.
 - What's below, one picture for the world and `src/components/MiniMap.vue`:
-  `src/lib/sea.js`, flat islands, the default look; or, switched on in the
-  menu (`src/lib/hills.js`), `src/lib/terrain.js`: hills, plain numbers for the
-  flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`.
+  picked in the menu (`src/lib/place.js`): `src/lib/sea.js`, flat islands, the
+  default look; or `src/lib/terrain.js`: hills, plain numbers for the
+  flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`;
+  or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
+  `draw.js`, `picture.js` for the map. Its axes are x east, z south; the
+  scene's x north, z east (`toCity`). The city maker is on branch `dev`.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
 - `src/lib/photo.js`: the photo: the scene, and the instruments and the map

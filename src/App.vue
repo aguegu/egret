@@ -14,14 +14,13 @@ import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { fly, takeOff } from './lib/flight.js';
-import { hillsOn, setHills } from './lib/hills.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
+import { city, coming, failed, go, place, PLACES } from './lib/place.js';
 import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
 import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
 import { useTheme } from './lib/theme.js';
-import { groundAt } from './lib/terrain.js';
 import { useMpu } from './lib/useMpu.js';
 
 const SAY = {
@@ -57,7 +56,7 @@ const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45
 // flight; the sensor gone, it waits where it is
 function aim(now) {
   const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
-  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, hillsOn.value ? groundAt : undefined);
+  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, city.value?.below ?? place.value.below, city.value?.half);
   flownAt = now;
   if (flying.value) {
     instruments.value.show(flight);
@@ -101,8 +100,8 @@ const known = computed(() => !running.value && anyKept()); // calibrated, or ski
 const calibrating = computed(() => running.value && !values.value);
 watch(running, () => { attitude.restart(); });
 const flying = computed(() => running.value && !!values.value);
-watch(flying, (on) => { if (on) flight = takeOff(); });
-watch(hillsOn, () => { flight = takeOff(); }); // another land: from its start, over the sea
+watch(flying, (on) => { if (on) flight = takeOff(place.value.start); });
+watch(place, (p) => { flight = takeOff(p.start); }); // elsewhere: from its start
 
 function cheer() {
   cheering.value = true;
@@ -113,7 +112,7 @@ const panelShown = computed(() => !running.value || !values.value || opened.valu
 
 const flash = ref(0); // photos taken: each new one flashes
 async function takePhoto() {
-  const taking = scene.value.photo([...instruments.value.pieces(), map.value.piece()]);
+  const taking = scene.value.photo([...instruments.value.pieces(), map.value.piece()], city.value ? MAP_CREDIT : '');
   if (!taking) return;
   readySound();
   play('photo');
@@ -163,9 +162,15 @@ const sensorLine = computed(() => (running.value ? `Dart-${sensor.value.dart.sli
 const switches = computed(() => [
   { name: 'Sound', on: soundOn.value, flip: toggleSound },
   { name: 'Night', on: dark.value, flip: toggle },
-  { name: 'Hills', on: hillsOn.value, flip: () => setHills(!hillsOn.value) },
   { name: 'Timing meter', on: meterOn.value, flip: () => setMeter(!meterOn.value) },
 ]);
+const places = computed(() => PLACES.map(({ key, name }) => ({
+  name,
+  on: place.value.key === key,
+  pick: () => go(key),
+  note: coming.value === key ? 'coming…' : failed.value === key ? 'didn\'t come: try again' : '',
+})));
+const MAP_CREDIT = '© OpenStreetMap contributors, Overture Maps';
 
 // how much of the page the header and the panel cover, for the plane to keep clear
 const header = ref(null), panel = ref(null);
@@ -198,14 +203,14 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
   <div class="fixed inset-0 overflow-hidden bg-linear-to-b from-sky-500 to-sky-200 text-white dark:from-slate-950 dark:to-sky-950">
     <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
-      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :hills="hillsOn"
+      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :place="place" :city="city"
       :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
     />
 
     <GapFrame v-if="lost" :chip="sensor.chip" />
 
     <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-      <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" />
+      <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" :places="places" :credits="city?.credits" />
       <div class="flex items-center gap-3 transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'">
         <span class="flex flex-col leading-none"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
         <button type="button" class="rounded-full border-2 border-current p-2 hover:bg-white/25" aria-label="Take a photo" title="Take a photo" @click="takePhoto">
@@ -218,7 +223,9 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
 
     <FlightInstruments v-show="flying && !panelShown" ref="instruments" class="instruments absolute" />
 
-    <MiniMap :hills="hillsOn" v-show="flying" ref="map" class="map absolute" />
+    <MiniMap v-show="flying" ref="map" :place="place" :city="city" class="map absolute" />
+
+    <p v-if="city && !calibrating" class="absolute bottom-0.5 left-2 text-[0.65rem] text-white drop-shadow-[0_1px_1px_rgb(2_6_23/0.9)]"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ MAP_CREDIT }}</a></p>
 
     <div v-if="flash" :key="flash" class="flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />
 
