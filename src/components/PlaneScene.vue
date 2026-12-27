@@ -65,7 +65,7 @@ cloudColour.onBeforeCompile = (shader) => {
     gl_FragColor.a *= smoothstep(${MIST_FROM.toFixed(1)}, ${MIST_TO.toFixed(1)}, away) * (1.0 - smoothstep(${HAZED_FROM.toFixed(1)}, ${HAZED_TO.toFixed(1)}, away));
     if (gl_FragColor.a < 0.01) discard;`);
 };
-const clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), cloudColour, CLOUDS * PUFFS);
+const clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), cloudColour, CLOUDS * PUFFS);
 clouds.frustumCulled = false;
 const cloudsAt = Array.from({ length: CLOUDS }, (_, c) => {
   const size = 28 + Math.random() * 45, along = Math.random() * Math.PI, m = new THREE.Matrix4();
