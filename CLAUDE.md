@@ -11,8 +11,10 @@ before.
 
 ## Where things are
 
-- `src/App.vue`: the page. `src/components/PlanePose.vue`: the plane showing
-  the position to copy (its nose is the sensor's X arrow, its left wing Y).
+- `src/App.vue`: the page. `src/components/PlaneScene.vue`: the
+  scene over the whole page (the live plane, the white one to match, clouds).
+- `src/lib/plane.js`: the model; `pose.js`: attitudes (the nose is the
+  sensor's X arrow, the left wing Y); `sound.js`: the chimes.
 - `src/lib/positions.js`: the six positions and a run through them;
   `calibration.js`: the fit (i2c.ninja's, as it is); `store.js`: the values
   kept in the browser, one set a sensor.
@@ -32,6 +34,8 @@ before.
 - Every change: `npm run lint`, `npm test`, `npm run build`,
   `npm run smoke` all pass, and the screenshots looked at.
 - Only what the version needs.
+- **It's a game**, every page of it: full page, the plane live, few words, an
+  answer to each thing done. Numbers are there for who opens them.
 - Nothing from others without a licence that allows it; credits in
   `CREDITS.md`.
 - Note each change in `CHANGELOG.md`; the version in `package.json`.

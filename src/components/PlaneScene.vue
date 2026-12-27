@@ -1,0 +1,182 @@
+<script setup>
+// The scene over the whole page: the plane in the air, moving with the
+// sensor; a white ghost in the position to match; clouds going by. The plane
+// sits in the middle of what the panel leaves free, a ring round it filling
+// as a position is recorded.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import * as THREE from 'three';
+import { loadPlane } from '../lib/plane.js';
+import { poseFrom, poseOf } from '../lib/pose.js';
+
+const props = defineProps({
+  ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
+  up: { type: Function, required: true }, // the latest reading (g) or null; asked each frame
+  hold: { type: Number, default: 0 }, // 0-1
+  covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
+  dark: { type: Boolean, required: true },
+});
+
+THREE.ColorManagement.enabled = false; // the colours are the screen's, used as they are
+const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // behind it, to its right
+const REACH = 2.5; // the plane's, whichever way it's turned, and some room
+const FOLLOW = 9, GHOST_TURN = 5; // 1/s
+const SPIN = 24; // the propeller, rad/s
+const MATCHED = 0.16; // rad: the ghost gone into the plane
+const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
+const CLOUDS = 26, CLOUD_FROM = 55, CLOUD_TO = -30, CLOUD_SPEED = 5; // m, m/s
+const SPARKS = 36, SPARK_S = 0.9;
+const LEVEL = '+z';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const canvas = ref(null);
+const ring = computed(() => {
+  const { top, left, bottom } = props.covered;
+  return { left: `calc(${left}px + (100% - ${left}px) / 2)`, top: `calc(${top}px + (100% - ${top + bottom}px) / 2)`, size: `min(100% - ${left}px, 100vh - ${top + bottom}px)` };
+});
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.5, 200);
+camera.position.copy(EYE);
+camera.lookAt(0, 0, 0);
+const sun = new THREE.DirectionalLight('#fff3dc', 1.6), sky = new THREE.AmbientLight('#dfeaf5', 1.3);
+sun.position.set(-1, 3, 2);
+const body = new THREE.Group(); // the plane, popped and rolled
+scene.add(sun, sky, body);
+
+// a cloud: a few puffs in one mesh
+const puff = new THREE.IcosahedronGeometry(1, 1);
+const cloudColour = new THREE.MeshLambertMaterial({ flatShading: true });
+const clouds = Array.from({ length: CLOUDS }, () => {
+  const cloud = new THREE.InstancedMesh(puff, cloudColour, 5), m = new THREE.Matrix4();
+  for (let i = 0; i < 5; i++) {
+    const s = 0.7 + Math.random() * 0.8;
+    m.makeScale(s * 1.4, s * 0.7, s).setPosition((i - 2) * 1.1, Math.random() * 0.4, (Math.random() - 0.5) * 1.4);
+    cloud.setMatrixAt(i, m);
+  }
+  cloud.frustumCulled = false;
+  cloud.position.set(CLOUD_TO + Math.random() * (CLOUD_FROM - CLOUD_TO), -7 - Math.random() * 12, -32 + Math.random() * 50);
+  cloud.userData.size = 0.7 + Math.random() * 1.3;
+  scene.add(cloud);
+  return cloud;
+});
+const sparkColour = new THREE.MeshBasicMaterial({ color: '#ffd35c', transparent: true, side: THREE.DoubleSide });
+const sparks = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), sparkColour, SPARKS);
+const ways = Array.from({ length: SPARKS }, () => new THREE.Vector3().randomDirection());
+sparks.frustumCulled = false;
+sparks.visible = false;
+scene.add(sparks);
+
+let renderer = null, model = null, frame = 0, last = 0, gone = false;
+let popped = -Infinity, rolled = -Infinity;
+const smooth = { x: 0, y: 0, z: 1 };
+const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
+
+// a position recorded; or all of them: a barrel roll too
+function celebrate(all) {
+  popped = performance.now();
+  if (all && !calm) rolled = popped;
+}
+defineExpose({ celebrate });
+
+const toward = (rate, dt) => 1 - Math.exp(-rate * dt);
+function fit() {
+  const { clientWidth: w, clientHeight: h } = canvas.value, { top, left, bottom } = props.covered;
+  if (!w || !h) return;
+  const free = Math.max(1, Math.min(w - left, h - top - bottom));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.position.copy(EYE).setLength((REACH * h) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * free));
+  camera.setViewOffset(w, h, -left / 2, (bottom - top) / 2, w, h);
+}
+
+function draw(now) {
+  frame = requestAnimationFrame(draw);
+  const dt = Math.min(0.1, (now - (last || now)) / 1000), t = now / 1000;
+  last = now;
+  wanted.copy(poseOf(props.ghost ?? LEVEL, EYE));
+  model.ghost.quaternion.slerp(wanted, toward(GHOST_TURN, dt));
+
+  const up = props.up();
+  if (up) {
+    ['x', 'y', 'z'].forEach((a, k) => { smooth[a] += (up[k] - smooth[a]) * toward(FOLLOW, dt); });
+    wanted.copy(poseFrom([smooth.x, smooth.y, smooth.z], wanted));
+  } else if (!calm) { // nobody at the stick: a gentle sway
+    wanted.copy(poseFrom([Math.sin(t * 0.7) * 0.08, Math.sin(t * 0.9) * 0.14, 1], wanted));
+  }
+  attitude.slerp(wanted, toward(FOLLOW, dt));
+  const roll = Math.min(1, (now - rolled) / 1000 / ROLL_S), pop = Math.min(1, (now - popped) / 1000 / POP_S);
+  body.quaternion.copy(attitude);
+  if (roll < 1) body.rotateX(2 * Math.PI * (1 - Math.cos(Math.PI * roll)) / 2);
+  body.scale.setScalar(1 + POP * Math.sin(Math.PI * pop));
+  if (!calm) body.position.y = Math.sin(t * 1.3) * 0.05;
+  model.propeller.rotation.x = calm ? 0 : t * SPIN;
+  model.ghost.visible = !!props.ghost && attitude.angleTo(model.ghost.quaternion) > MATCHED;
+
+  for (const c of clouds) {
+    if (!calm) c.position.x -= CLOUD_SPEED * dt;
+    if (c.position.x < CLOUD_TO) c.position.x = CLOUD_FROM;
+    // grown in far ahead, shrunk away behind
+    c.scale.setScalar(c.userData.size * Math.min(1, (CLOUD_FROM - c.position.x) / 12, (c.position.x - CLOUD_TO) / 6));
+  }
+  const spark = (now - popped) / 1000 / SPARK_S;
+  sparks.visible = spark < 1 && !calm;
+  if (sparks.visible) {
+    ways.forEach((way, i) => {
+      const out = 0.8 + 2.4 * (1 - (1 - spark) ** 2) * (0.6 + (i % 5) / 10);
+      m.makeRotationAxis(way, spark * 6).setPosition(way.x * out, way.y * out - spark * spark, way.z * out);
+      sparks.setMatrixAt(i, m);
+    });
+    sparks.instanceMatrix.needsUpdate = true;
+    sparkColour.opacity = 1 - spark;
+  }
+  renderer.render(scene, camera);
+}
+
+function light() {
+  cloudColour.color.set(props.dark ? '#3d5573' : '#ffffff');
+  cloudColour.emissive.set(props.dark ? '#16273d' : '#7c96a8');
+  sky.intensity = props.dark ? 1 : 1.3;
+}
+watch(() => props.dark, light, { immediate: true });
+watch(() => props.covered, () => { if (renderer) fit(); });
+
+onMounted(async () => {
+  try {
+    model = await loadPlane();
+    if (gone) return;
+    renderer = new THREE.WebGLRenderer({ canvas: canvas.value, antialias: true, alpha: true });
+  } catch {
+    return; // no 3D here: the words still say what to do
+  }
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  body.add(model.plane);
+  scene.add(model.ghost);
+  fit();
+  frame = requestAnimationFrame(draw);
+});
+onBeforeUnmount(() => {
+  gone = true;
+  cancelAnimationFrame(frame);
+  scene.traverse((o) => {
+    o.geometry?.dispose();
+    o.material?.map?.dispose();
+    o.material?.dispose();
+    if (o.isInstancedMesh) o.dispose();
+  });
+  renderer?.dispose();
+});
+</script>
+
+<template>
+  <div class="overflow-hidden">
+    <canvas ref="canvas" class="block h-full w-full" role="img" aria-label="Your plane, and a white one in the pose to match" />
+    <svg
+      v-if="ghost" viewBox="0 0 100 100" aria-hidden="true"
+      class="pointer-events-none absolute aspect-square max-h-full -translate-x-1/2 -translate-y-1/2 -rotate-90"
+      :style="{ left: ring.left, top: ring.top, width: ring.size }"
+    >
+      <circle cx="50" cy="50" r="46" fill="none" stroke="white" stroke-opacity="0.35" stroke-width="1.2" />
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#ffd35c" stroke-width="2.4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" :stroke-dashoffset="1 - hold" :opacity="hold ? 1 : 0" />
+    </svg>
+  </div>
+</template>
