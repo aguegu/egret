@@ -104,6 +104,21 @@ try {
   const first = await altitude();
   check(await dials.isVisible() && /Speed\s+162\s+km\/h/.test(await dials.innerText()) && Math.abs(first - 300) < 60, `the instruments: 162 km/h, ${first} m`);
   check(await page.waitForFunction((a) => Math.abs(Number(document.querySelector('.instruments').innerText.match(/Altitude\s+(\d+)/)[1]) - a) > 5, first, { timeout: 15000 }).then(() => true, () => false), 'nose up or down, the altitude changes');
+  // a photo: a file, of the scene's own size, with a sky and the plane in it
+  const saving = page.waitForEvent('download', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Take a photo' }).click();
+  const saved = await saving;
+  await saved.saveAs(`${SHOTS}/egret-photo.png`);
+  const picture = await page.evaluate(async (data) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), c = document.querySelector('canvas');
+    const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, img.width, img.height).data;
+    let orange = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 1] < 130 && px[i + 2] < 60) orange++;
+    return { whole: img.width === c.width && img.height === c.height, orange };
+  }, readFileSync(`${SHOTS}/egret-photo.png`).toString('base64'));
+  check(/^egret-[\d-]+\.png$/.test(saved.suggestedFilename()) && picture.whole && picture.orange > 200, `a photo saved, the plane in it: ${saved.suggestedFilename()}`);
   await menu.click();
   await page.waitForTimeout(500);
   await shot('menu');
@@ -137,7 +152,10 @@ try {
   check(await altitude() === stood, 'the sensor gone, the flight waits');
   await page.setViewportSize(PHONE);
   await part();
-  check(await soon(warning, 'hidden') && await soon(page.getByText(/· [1-9]\d*\/s/)), 'the sensor back: the frame goes, readings again');
+  check(await soon(warning, 'hidden'), 'the sensor back: the frame goes');
+  await menu.click();
+  check(await soon(page.getByText(/^Dart-FAKE · MPU-6050 · [1-9]\d* readings\/s$/)), 'the menu tells the sensor, reading again');
+  await page.keyboard.press('Escape');
   await flip('Night');
   await pick('Calibrate again');
   await page.waitForTimeout(700);

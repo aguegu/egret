@@ -6,6 +6,9 @@ Newest first.
 
 - **A mini GPS map**: the islands from above, the plane in the middle, the way
   it flies up, north on the rim; 1.6 km each way.
+- **A photo button** at the top right: the scene as it is, without the
+  instruments, the name in a corner; shared from a phone, saved elsewhere.
+- The Dart and its readings a second moved into the menu.
 
 ## 0.3.0 (2026-12-27)
 

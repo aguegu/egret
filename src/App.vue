@@ -15,6 +15,7 @@ import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { fly, takeOff } from './lib/flight.js';
 import { meterOn, setMeter } from './lib/perf.js';
+import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
 import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
 import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
@@ -107,6 +108,17 @@ function cheer() {
 }
 const panelShown = computed(() => !running.value || !values.value || opened.value);
 
+const flash = ref(0); // photos taken: each new one flashes
+async function takePhoto() {
+  const taking = scene.value.photo();
+  if (!taking) return;
+  readySound();
+  play('photo');
+  flash.value++;
+  const picture = await taking;
+  if (picture) await keep(picture);
+}
+
 function begin() {
   readySound();
   connect();
@@ -144,6 +156,7 @@ const actions = computed(() => [
   ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
   ...(running.value ? [{ name: 'Disconnect', run: disconnect }] : []),
 ]);
+const sensorLine = computed(() => (running.value ? `Dart-${sensor.value.dart.slice(-4)} · ${sensor.value.chip}${rate.value ? ` · ${rate.value} readings/s` : ''}` : ''));
 const switches = computed(() => [
   { name: 'Sound', on: soundOn.value, flip: toggleSound },
   { name: 'Night', on: dark.value, flip: toggle },
@@ -188,10 +201,12 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <GapFrame v-if="lost" :chip="sensor.chip" />
 
     <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
-      <SideMenu :actions="actions" :switches="switches" />
+      <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" />
       <span class="flex flex-col leading-none transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
       <span class="flex-1" />
-      <span v-if="running" class="rounded-full bg-slate-900/70 px-3 py-1.5 text-xs tabular-nums">Dart-{{ sensor.dart.slice(-4) }}<template v-if="rate"> · {{ rate }}/s</template></span>
+      <button type="button" class="rounded-full bg-slate-900/70 p-2.5 text-white hover:bg-slate-900" aria-label="Take a photo" title="Take a photo" @click="takePhoto">
+        <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h3l1.5-2h6l1.5 2h3v9.5h-15z" /><circle cx="10" cy="11" r="3" /></svg>
+      </button>
     </header>
 
     <PerfMeter v-if="meterOn" />
@@ -199,6 +214,8 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <FlightInstruments v-show="flying && !panelShown" ref="instruments" class="instruments absolute" />
 
     <MiniMap v-show="flying" ref="map" class="map absolute" />
+
+    <div v-if="flash" :key="flash" class="flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />
 
     <p v-if="cheering" class="cheer pointer-events-none absolute text-center text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">All set!</p>
 

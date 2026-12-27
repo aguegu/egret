@@ -1,11 +1,12 @@
 <script setup>
 // The menu, from the left: what can be done, the switches, the credits. A
 // <dialog>, so Esc, the focus and what's behind it are the browser's to mind.
+//   sensor: which, and its readings, connected;
 //   actions: [{ name, run }]; switches: [{ name, on, flip }]
 import { ref } from 'vue';
 import { version } from '../../package.json';
 
-defineProps({ actions: { type: Array, required: true }, switches: { type: Array, required: true } });
+defineProps({ sensor: { type: String, default: '' }, actions: { type: Array, required: true }, switches: { type: Array, required: true } });
 const dialog = ref(null);
 const close = () => dialog.value.close();
 function pick(action) {
@@ -27,6 +28,7 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
         <span class="flex-1 text-lg font-black">Meshmass Egret</span>
         <button type="button" class="rounded-full p-2 leading-none hover:bg-white/10" aria-label="Close the menu" @click="close">✕</button>
       </div>
+      <p v-if="sensor" class="mb-1 rounded-xl bg-white/10 px-3 py-2 text-sm tabular-nums">{{ sensor }}</p>
       <button v-for="a in actions" :key="a.name" type="button" :class="row" @click="pick(a)">{{ a.name }}</button>
       <hr v-if="actions.length" class="my-2 border-white/15">
       <button v-for="s in switches" :key="s.name" type="button" role="switch" :aria-checked="s.on" :class="row" @click="s.flip">

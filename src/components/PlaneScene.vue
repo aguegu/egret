@@ -7,6 +7,7 @@
 // as a position is recorded.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
+import { develop } from '../lib/photo.js';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
 import { seaTexture, TILE_M } from '../lib/sea.js';
@@ -151,7 +152,14 @@ function celebrate(all) {
   popped = performance.now();
   if (all && !calm) rolled = popped;
 }
-defineExpose({ celebrate });
+// drawn again, as the browser doesn't keep a frame's picture: a PNG to come,
+// or null with no 3D
+function photo() {
+  if (!renderer) return null;
+  renderer.render(scene, camera);
+  return develop(canvas.value);
+}
+defineExpose({ celebrate, photo });
 
 // within half the clouds' square either way
 const around = (v) => v - CLOUDS_M * Math.round(v / CLOUDS_M);
