@@ -4,7 +4,7 @@ import pluginVue from 'eslint-plugin-vue';
 import { defineConfig } from 'eslint/config';
 import stylistic from '@stylistic/eslint-plugin';
 
-// i2c.ninja's, as it is
+// games.i2c.ninja's, on @stylistic 6: list-style for object-curly-spacing
 export default defineConfig([
   { ignores: ['dist', 'node_modules', 'public'] },
   ...pluginVue.configs['flat/strongly-recommended'],
@@ -27,7 +27,7 @@ export default defineConfig([
       '@stylistic/key-spacing': ['error', { 'beforeColon': false }],
       '@stylistic/no-multiple-empty-lines': ['error', { max: 2 }],
       '@stylistic/no-trailing-spaces': 'error',
-      '@stylistic/object-curly-spacing': ['error', 'always'],
+      '@stylistic/list-style': 'error',
       '@stylistic/semi': ['error', 'always'],
       'vue/max-attributes-per-line': 'off',
       'vue/singleline-html-element-content-newline': 'off',

@@ -1,42 +1,23 @@
 # Egret
 
-Glide over a real city as a white egret, by tilting a sensor in your hand:
-an MPU-6050 or MPU-6500 on a Dart over Bluetooth (the first-class way) or
-on a USB-to-I²C bridge. The arrow keys fly it too. The first city is
-Fuzhou 福州.
+One day: fly over real cities by tilting a sensor in your hand. For now, its
+first piece: a page that **calibrates an MPU-6050 on a Dart**, over
+Bluetooth, in the browser.
 
-It's a static single-page app that works offline once visited.
+Connect the Dart: the plane moves with it. Match the white plane in six
+poses, and the page works out how far off the sensor reads. It needs a browser with Web Bluetooth:
+Chrome or Edge, or Bluefy on an iPhone or iPad.
 
 ## Run it
 
 ```
 npm install
-npm run dev        # then open the page; ?fake flies with a fake sensor
+npm run dev        # then open the page; ?fake needs no hardware
 npm run lint
 npm test
 npm run build      # dist/
-npm run smoke      # dist/ in headless Chromium, then offline
+npm run smoke      # dist/ in headless Chromium (CHROMIUM=/path/to/chrome)
 ```
 
-## birdseye: making a city
-
-```
-npm run fetch fuzhou   # open map data into raw/
-npm run pack fuzhou    # public/cities/fuzhou.city
-```
-
-A city is a few lines in `cities/`; the steps are in
-[add-a-city](.claude/skills/add-a-city/SKILL.md). Few buildings have a
-recorded height, so most are estimated from their size and neighbourhood.
-[CLAUDE.md](CLAUDE.md) maps the code.
-
-## Changelog
-
-What changed in each version, from the first: [CHANGELOG.md](CHANGELOG.md).
-
-## Credits and licence
-
-Map data © OpenStreetMap contributors and others: [CREDITS.md](CREDITS.md).
-The city files are under the
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code's
-licence is not chosen yet.
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+Credits: [CREDITS.md](CREDITS.md). The code's licence is not chosen yet.

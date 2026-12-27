@@ -2,22 +2,20 @@
 
 Newest first.
 
-## 0.1.0 (not released)
+## 0.1.0 (2026-12-27)
 
-- **birdseye, the city maker**: `npm run fetch` and `npm run pack` turn
-  open map data (OpenStreetMap, Overture Maps, GHS-BUILT-H, Terrain Tiles)
-  into one small file a city.
-- **Fuzhou 福州**, the first city: 11.2 km across, 52,379 buildings, 1.9 MB.
-  219 buildings have a known height; the rest are estimated.
-- **The look**: a painted ground, flat-roofed blocks with windows, soft
-  shadows, low trees, haze; day and night.
-- **The egret**: tilt to bank, climb and dive. It goes faster higher up,
-  is lifted over buildings, and turns back at the city's edge.
-- **Feathers**: one at each of Fuzhou's 11 places, kept in the browser.
-- **The site**, built as games.i2c.ninja is: Vue, Vue Router, Tailwind,
-  Vite; a Dart over Bluetooth first, USB bridges, the arrow keys; `?fake`;
-  full screen; a PWA with its cities offline.
-- **Checks**: lint, unit tests, and a headless browser smoke test; skills
-  `add-a-city` and `check-egret`.
-- **Rules** (`CLAUDE.md`): JavaScript only, no TypeScript; the lint rules
-  kept the same as games.i2c.ninja's.
+- **The calibration, as a game**, for an MPU-6050 (or MPU-6500) on a Dart
+  over Bluetooth: your plane moves with the sensor; match the white one in six
+  poses, each recorded by itself after a second still. It gives the
+  accelerometer's offset and scale and the gyro's offset per axis, by
+  i2c.ninja's method.
+- **The whole page is the scene**: clouds going by, a ring filling as a pose
+  is held, a burst and a chime for each, a barrel roll for all six. The sound
+  can be turned off; a device set to less motion gets less.
+- **The values are kept** in the browser, one set for each sensor on each
+  Dart, and shown against the live reading: raw and corrected.
+- A sensor that stops answering is waited for; a Dart that disconnects is
+  said.
+- `?fake`: a made-up Dart, for trying the page without hardware.
+- Dependencies current as of 2026-12-27, `@stylistic/eslint-plugin` 6
+  included (`list-style` in place of `object-curly-spacing`).
