@@ -69,8 +69,8 @@ try {
     await shot(name);
     check(await page.evaluate(() => {
       const c = document.querySelector('canvas').getBoundingClientRect(), p = document.querySelector('main').getBoundingClientRect();
-      return c.width === innerWidth && c.height === innerHeight && p.top >= 0 && p.bottom <= innerHeight;
-    }), `${name}: the scene fills the page, the panel is inside it`);
+      return c.width === innerWidth && c.height === innerHeight && p.top >= 0 && p.bottom <= innerHeight && p.right < innerWidth / 2;
+    }), `${name}: the scene fills the page, the panel at its left`);
   }
   await page.setViewportSize(PHONE);
   await page.getByRole('button', { name: 'Forget it' }).click();
@@ -82,6 +82,9 @@ try {
   check(await meter.getByText(/readings [1-9]/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'the timing meter counts frames and readings');
   await page.waitForTimeout(2500);
   await shot('meter');
+  await page.setViewportSize(WIDE[0][1]);
+  await page.waitForTimeout(700);
+  await shot('wide');
   const lines = readFileSync(process.env.PERF_LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   check(lines.some((l) => l.fps > 0 && l.readings > 0 && l.version && l.page), `its numbers reach the server: ${lines.length} reports`);
   const bad = await page.evaluate(() => fetch('/__perf', { method: 'POST', body: '{nonsense' }).then((r) => r.status));

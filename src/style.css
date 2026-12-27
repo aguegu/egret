@@ -24,8 +24,8 @@
   color-scheme: dark;
 }
 
-/* the words over the scene: at the bottom; on a low, wide screen at the left
-   (App.vue's LOW_PX) */
+/* the words over the scene: at the left of a wide screen, at the bottom of a
+   tall one (App.vue's measure() goes by the same) */
 .panel {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   left: 50%;
@@ -33,24 +33,24 @@
   max-height: 62%;
   translate: -50% 0;
 }
-/* the timing meter: under the header; on a low, wide screen at the right */
+/* the timing meter: under the header; on a wide screen at the bottom right */
 .meter {
   top: 4rem;
   left: 0.75rem;
 }
-@media (max-height: 500px) and (orientation: landscape) {
+@media (orientation: landscape) {
+  .panel {
+    top: calc(50% + 1.75rem); /* the middle of what's under the header */
+    bottom: auto;
+    left: max(0.75rem, env(safe-area-inset-left));
+    width: clamp(19rem, 30vw, 24rem);
+    max-height: calc(100% - 4.5rem);
+    translate: 0 -50%;
+  }
   .meter {
     top: auto;
     right: 0.75rem;
     bottom: 0.75rem;
     left: auto;
-  }
-  .panel {
-    top: 3.75rem;
-    left: 0.75rem;
-    width: 19rem;
-    bottom: auto;
-    max-height: calc(100% - 4.5rem);
-    translate: none;
   }
 }

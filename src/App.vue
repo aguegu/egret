@@ -1,7 +1,7 @@
 <script setup>
 // The calibration, played: connect a Dart, match the white plane in six
 // positions, keep the values for that sensor. The scene is the whole page;
-// the words are in a panel at the bottom (at the left of a low, wide screen).
+// the words are in a panel at its left (at the bottom of a tall screen).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
@@ -24,7 +24,6 @@ const SAY = {
   broken: 'It reads far from 1 g: a wrong range or a broken chip',
 };
 const SHOW_EVERY_MS = 100; // the live numbers
-const LOW_PX = 500; // a page this low has the panel at its left (style.css, .panel)
 
 const { dark, toggle } = useTheme();
 let run = createRun(), shownAt = 0;
@@ -95,7 +94,7 @@ function forget() {
 const header = ref(null), panel = ref(null);
 const covered = ref({ top: 0, left: 0, bottom: 0 });
 function measure() {
-  const p = panel.value.getBoundingClientRect(), side = innerWidth > innerHeight && innerHeight <= LOW_PX;
+  const p = panel.value.getBoundingClientRect(), side = innerWidth > innerHeight;
   covered.value = { top: header.value.offsetHeight, left: side ? p.right : 0, bottom: side ? 0 : innerHeight - p.top };
 }
 const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);

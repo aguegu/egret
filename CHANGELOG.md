@@ -12,6 +12,8 @@ Newest first.
   posts them back every two seconds, with what made each slow frame slow; a
   JSON line each in `/tmp/egret-perf.log` (`PERF_LOG` for elsewhere). Nothing
   is sent from a public site.
+- **The panel at the left** of every wide screen, beside the plane; at the
+  bottom of an upright phone.
 - **The licence**: PolyForm Noncommercial 1.0.0, as i2c.ninja; the plane
   model stays CC BY.
 
