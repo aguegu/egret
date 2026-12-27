@@ -47,6 +47,7 @@ const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, OVER_HILLS = 33
 // parts this near thin out, as mist does, for the plane to be seen inside it
 const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
 const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
+const CITY_PIXELS = 4.2e6; // at most, over a city: a big sharp screen's 6.4 million were too many to keep 60 frames/s
 const CITY_MIST = 0.06; // how far up the sky a city's mist goes, 1 straight up
 const AHEAD = 500; // m: the city's haze and drawn houses centre here
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
@@ -180,7 +181,7 @@ const toward = (rate, dt) => 1 - Math.exp(-rate * dt);
 function resize() {
   const { clientWidth: w, clientHeight: h } = canvas.value;
   if (!w || !h) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2, props.city ? Math.sqrt(CITY_PIXELS / (w * h)) : 2));
   renderer.setSize(w, h, false);
   cover = null; // no gliding: the page itself changed
 }
@@ -340,7 +341,10 @@ function lay() {
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
 }
-watch(() => props.place, () => { if (renderer) lay(); });
+watch(() => props.place, () => { if (!renderer) return;
+  lay();
+  resize();
+});
 
 onMounted(async () => {
   try {
