@@ -1,5 +1,5 @@
 // What's below, for now: a sea with islands, made up here and painted once,
-// a tile that repeats without a seam.
+// a tile that repeats without a seam. The world and the mini map share it.
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 
 export const TILE_M = 6000;
@@ -18,7 +18,10 @@ function lattice(n) {
   };
 }
 
-export function paintSea() {
+let picture = null;
+export const seaPicture = () => (picture ??= paint()); // a canvas: +x right, +z down, the world's origin in the middle
+
+function paint() {
   const layers = Array.from({ length: OCTAVES }, (_, o) => ({ n: CELLS * 2 ** o, at: lattice(CELLS * 2 ** o), part: 0.5 ** (o + 1) }));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PX;
@@ -33,7 +36,11 @@ export function paintSea() {
     }
   }
   g.putImageData(image, 0, 0);
-  const map = new CanvasTexture(canvas);
+  return canvas;
+}
+
+export function seaTexture() {
+  const map = new CanvasTexture(seaPicture());
   map.wrapS = map.wrapT = RepeatWrapping;
   map.minFilter = LinearMipmapLinearFilter;
   map.anisotropy = 4;

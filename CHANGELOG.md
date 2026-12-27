@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 0.4.0 (not released)
+
+- **A mini GPS map**: the islands from above, the plane in the middle, the way
+  it flies up, north on the rim; 1.6 km each way.
+
 ## 0.3.0 (2026-12-27)
 
 - **It flies**: bank to turn, nose up to climb, nose down to dive; all of it

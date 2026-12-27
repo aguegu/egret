@@ -44,6 +44,13 @@
   width: clamp(7rem, 24vh, 11rem);
   aspect-ratio: 1;
 }
+/* the mini map: at the right, under the header */
+.map {
+  top: 4rem;
+  right: max(0.75rem, env(safe-area-inset-right));
+  width: 6.75rem;
+  pointer-events: none;
+}
 /* the menu: the page's whole left side, sliding in */
 .menu {
   width: min(19rem, 85vw);
@@ -88,6 +95,9 @@
   opacity: 0;
 }
 @media (orientation: landscape) {
+  .map {
+    width: clamp(6.75rem, 26vh, 12rem);
+  }
   .panel {
     top: calc(50% + 1.75rem); /* the middle of what's under the header */
     bottom: auto;

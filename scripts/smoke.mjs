@@ -62,6 +62,18 @@ try {
     }, png);
   };
 
+  // the map: its colours, few; and whether it's turned or moved on
+  const map = page.getByLabel(/^Map:/);
+  const mapNow = () => map.locator('canvas').evaluate((c) => {
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let sea = 0, sum = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 2] > px[i]) sea++;
+      sum = (sum * 31 + px[i]) % 1000003;
+    }
+    return { side: c.width, sea: sea / (px.length / 4), sum };
+  });
+
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
   await shot('start');
@@ -72,7 +84,7 @@ try {
     await page.waitForTimeout(700); // the plane turned
     await shot(`pose-${i + 1}`);
     if (i === 0) {
-      check(await page.getByLabel('Instruments').isHidden(), 'no instruments while calibrating');
+      check(await page.getByLabel('Instruments').isHidden() && await map.isHidden(), 'no instruments, no map while calibrating');
       const lit = await gridSeen();
       check(await inSpace() && lit > 0.02 && lit < 0.7, `calibrating in space, over a grid: ${(lit * 100).toFixed(0)}% of it lines`);
     }
@@ -84,6 +96,10 @@ try {
   await page.waitForTimeout(1200); // the plane glided to the middle
   await shot('flying');
   check(!await inSpace(), 'flying in the sky');
+  const from = await mapNow();
+  await page.waitForTimeout(1000);
+  const to = await mapNow();
+  check(await map.isVisible() && from.side > 80 && from.sum !== to.sum, `the map, moving: ${(to.sea * 100).toFixed(0)}% sea`);
   const dials = page.getByLabel('Instruments'), altitude = async () => Number((await dials.innerText()).match(/Altitude\s+(\d+)/)?.[1]);
   const first = await altitude();
   check(await dials.isVisible() && /Speed\s+162\s+km\/h/.test(await dials.innerText()) && Math.abs(first - 300) < 60, `the instruments: 162 km/h, ${first} m`);

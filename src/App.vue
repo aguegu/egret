@@ -6,6 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import FlightInstruments from './components/FlightInstruments.vue';
 import GapFrame from './components/GapFrame.vue';
+import MiniMap from './components/MiniMap.vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
 import SideMenu from './components/SideMenu.vue';
@@ -44,7 +45,7 @@ const live = ref(null);
 const scene = ref(null);
 const attitude = new Attitude();
 let fedWith = null; // the values its readings are corrected by
-const instruments = ref(null);
+const instruments = ref(null), map = ref(null);
 const LEVEL = [0, 0, 1], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flight = takeOff(), flownAt = 0;
 // nobody at the stick: a gentle sway
@@ -55,7 +56,10 @@ function aim(now) {
   const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
   if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000);
   flownAt = now;
-  if (flying.value) instruments.value.show(flight);
+  if (flying.value) {
+    instruments.value.show(flight);
+    map.value.show(flight);
+  }
   return { up, flight };
 }
 
@@ -193,6 +197,8 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <PerfMeter v-if="meterOn" />
 
     <FlightInstruments v-show="flying && !panelShown" ref="instruments" class="instruments absolute" />
+
+    <MiniMap v-show="flying" ref="map" class="map absolute" />
 
     <p v-if="cheering" class="cheer pointer-events-none absolute text-center text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">All set!</p>
 

@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
-import { paintSea, TILE_M } from '../lib/sea.js';
+import { seaTexture, TILE_M } from '../lib/sea.js';
 
 const props = defineProps({
   ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
@@ -258,7 +258,7 @@ onMounted(async () => {
   } catch {
     return; // no 3D here: the words still say what to do
   }
-  sea.material.map = paintSea();
+  sea.material.map = seaTexture();
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
