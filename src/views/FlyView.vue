@@ -8,6 +8,7 @@ import ThemeButton from '../components/ThemeButton.vue';
 import { loadCity } from '../city/draw.js';
 import { createSkyline } from '../city/skyline.js';
 import { fly, startAt } from '../flight/flight.js';
+import { CREDIT, loadPlane } from '../flight/plane.js';
 import { createScene } from '../flight/scene.js';
 import { canConnect } from '../lib/dongle.js';
 import { visit, visitedIn } from '../lib/feathers.js';
@@ -53,16 +54,16 @@ function resize() {
 }
 
 onMounted(async () => {
-  let data;
+  let data, plane;
   try {
-    data = await loadCity(`/cities/${props.slug}.city`);
+    [data, plane] = await Promise.all([loadCity(`/cities/${props.slug}.city`), loadPlane()]);
     if (gone) return;
-    scene = createScene(canvas.value, data);
+    scene = createScene(canvas.value, data, plane);
   } catch (e) {
     failed.value = e.message;
     return;
   }
-  city.value = { name: data.name, local: data.local, places: data.places, credits: data.credits, licence: data.licence };
+  city.value = { name: data.name, local: data.local, places: data.places, credits: [...data.credits, CREDIT], licence: data.licence };
   scene.dress(dark.value);
   resize();
   addEventListener('resize', resize);

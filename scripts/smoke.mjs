@@ -1,7 +1,7 @@
 // The site in a real browser, headless: serves dist/ (vite preview), opens
 // the home page, then flies over every city with ?fake: by the arrow keys,
 // then by the fake sensor, by day and by night; fails on any page error, or
-// an egret that doesn't move. Then, as the live site, that it works offline
+// a plane that doesn't move. Then, as the live site, that it works offline
 // once visited (the PWA). Screenshots to SHOTS (default /tmp).
 //
 //   npm run build && npm run smoke
@@ -47,7 +47,7 @@ async function pages() {
       const flies = await page.waitForFunction((was) => document.querySelector('canvas').dataset.flown !== was, from, { timeout: LOAD_MS }).then(() => true, () => false);
       await page.waitForTimeout(RUN_MS);
       await page.keyboard.up('ArrowRight');
-      check(flies, `/${c.slug}: the egret flies`);
+      check(flies, `/${c.slug}: the plane flies`);
       await page.getByRole('button', { name: 'Connect a sensor' }).click();
       const running = await page.getByText(/readings\/s/).waitFor({ timeout: 15000 }).then(() => true, () => false);
       check(running, `/${c.slug} reads the fake sensor`);

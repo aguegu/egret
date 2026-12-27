@@ -16,7 +16,7 @@ const { count, size, warnings } = await generateSW({
   globDirectory: DIST,
   // the pages' own HTML not precached: precached, they'd be served from the
   // cache before the network was asked; only the app shell, for offline
-  globPatterns: ['index.html', '**/*.{js,css,svg,png,ico,webmanifest,city}'],
+  globPatterns: ['index.html', '**/*.{js,css,svg,png,ico,webmanifest,city,glb}'],
   globIgnores: ['sw.js', 'workbox-*.js'],
   swDest: `${DIST}/sw.js`,
   runtimeCaching: [{

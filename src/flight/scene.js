@@ -1,27 +1,25 @@
-// What a flight looks like: the city, the egret and the camera behind it.
+// What a flight looks like: the city, the plane and the camera behind it.
 import * as THREE from 'three';
 import { createCity } from '../city/draw.js';
 import { groundAt } from '../city/format.js';
 import { LOOKS } from '../city/looks.js';
-import { createEgret } from './egret.js';
 
-const SIZE = 5.2; // the bird, much larger than life
+const SIZE = 17; // the plane, much larger than life
 const MOST_BANK = 0.8; // rad
 const AHEAD = 500; // m: the haze and the drawn buildings centre here
 const MOST_PIXELS = 4.4e6;
 const LABEL_WITHIN = 2300; // m
 
-export function createScene(canvas, city) {
+export function createScene(canvas, city, plane) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the colours are the screen's already
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 5, 9000);
-  const egret = createEgret();
-  egret.object.scale.setScalar(SIZE);
-  egret.shadow.scale.setScalar(SIZE);
+  plane.object.scale.setScalar(SIZE);
+  plane.shadow.scale.setScalar(SIZE);
   const sun = new THREE.DirectionalLight('#fff3dc', 1.5);
   sun.position.set(0.62, 1.1, 0.78);
-  scene.add(egret.object, egret.shadow, sun, new THREE.AmbientLight('#dfeaf5', 1.2));
+  scene.add(plane.object, plane.shadow, sun, new THREE.AmbientLight('#dfeaf5', 1.2));
   let drawn = null, view = null;
   const point = new THREE.Vector3();
 
@@ -52,14 +50,14 @@ export function createScene(canvas, city) {
     camera.position.set(bird.x - sin * back, bird.y + up, bird.z + cos * back);
     camera.lookAt(bird.x + sin * 260, bird.y - 25 - bird.y * 0.15, bird.z - cos * 260);
     camera.rotateZ(-bird.bank * 0.1);
-    egret.object.position.set(bird.x, bird.y, bird.z);
-    egret.object.rotation.set(bird.climb * 0.008, -bird.heading, -bird.bank * MOST_BANK, 'YXZ');
+    plane.object.position.set(bird.x, bird.y, bird.z);
+    plane.object.rotation.set(bird.climb * 0.008, -bird.heading, -bird.bank * MOST_BANK, 'YXZ');
     // where the sun casts it, over ground taken as level
     const drop = (bird.y - groundAt(city, bird.x, bird.z)) / sun.position.y;
     const sx = bird.x - sun.position.x * drop, sz = bird.z - sun.position.z * drop;
-    egret.shadow.position.set(sx, groundAt(city, sx, sz) + 1, sz);
-    egret.shadow.rotation.y = -bird.heading;
-    egret.update(time, Math.min(1, 0.15 + Math.max(0, bird.climb / 30) + 0.6 * Math.max(0, Math.sin(time * 0.6))));
+    plane.shadow.position.set(sx, groundAt(city, sx, sz) + 1, sz);
+    plane.shadow.rotation.y = -bird.heading;
+    plane.update(time);
     drawn.update(time, bird.x + sin * AHEAD, bird.z - cos * AHEAD, whole);
     renderer.render(scene, camera);
   }
@@ -74,6 +72,7 @@ export function createScene(canvas, city) {
 
   function dispose() {
     drawn?.dispose();
+    plane.dispose();
     renderer.dispose();
   }
   return { dress, resize, draw, labelAt, dispose };

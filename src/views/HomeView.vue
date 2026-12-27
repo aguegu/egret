@@ -19,7 +19,7 @@ const cards = CITIES.map((city) => ({ ...city, found: visitedIn(city.slug).lengt
       <ThemeButton :dark="dark" @toggle="toggle" />
     </div>
     <p class="leading-relaxed">
-      Glide over a real city. Tilt a sensor in your hand and the egret banks
+      Glide over a real city. Tilt a sensor in your hand and the plane banks
       with it; pass over a place to find its feather.
     </p>
     <div class="grid gap-4 sm:grid-cols-2">

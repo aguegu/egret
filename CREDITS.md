@@ -17,6 +17,13 @@ The city files (`public/cities/*.city`) are made from:
 - [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
   on AWS (Mapzen and its sources): the ground's height.
 
+## The plane
+
+[Airplane](https://poly.pizza/m/8VysVKMXN2J) by Poly by Google, CC BY, via
+[Poly Pizza](https://poly.pizza): `public/models/airplane.glb`, as
+downloaded. Its propeller is made to turn as it's loaded
+(`src/flight/plane.js`). The credit is also on the flight's page.
+
 ## Ideas
 
 The look was inspired by [Sorato](https://aikautau.work/labs/sorato/play/)

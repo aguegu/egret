@@ -17,8 +17,8 @@ data into one file a city. A sister of games.i2c.ninja, on the same drivers
 - `src/city/`: `format.js` (the .city file, written and read), `geo.js`,
   `ground.js`, `paint.js`, `estimate.js` (likely heights), `draw.js`
   (Three.js), `looks.js` (day and night colours), `skyline.js`.
-- `src/flight/`: `flight.js` (how it flies, no drawing), `egret.js` (the
-  bird), `scene.js` (the camera and the frame).
+- `src/flight/`: `flight.js` (how it flies, no drawing), `plane.js` (the
+  plane, a demo model, `public/models/`), `scene.js` (the camera and the frame).
 - `src/views/`: `HomeView.vue`, `FlyView.vue` (`?at=x,z,heading,height`
   holds it still there).
 - `src/lib/`: games.i2c.ninja's `useControl.js`, `useTilt.js`, `dongle.js`,
