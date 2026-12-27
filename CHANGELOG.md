@@ -6,14 +6,19 @@ Newest first.
 
 - **The timing meter**, from i2c.ninja: frames a second and their times,
   dropped frames, readings a second and the longest gap between two, a strip
-  of the last frames. On with `?perf` (`?perf=0` off) or *timing meter* on the
-  start panel, for the tab.
+  of the last frames. On with `?perf` (`?perf=0` off) or *timing meter* in the
+  menu, for the tab.
 - **Its numbers tracked**: served by our own dev or preview server, the page
   posts them back every two seconds, with what made each slow frame slow; a
   JSON line each in `/tmp/egret-perf.log` (`PERF_LOG` for elsewhere). Nothing
   is sent from a public site.
 - **The panel at the left** of every wide screen, beside the plane; at the
   bottom of an upright phone.
+- **The card goes once the calibration is done** (at once for a sensor
+  calibrated before), the plane gliding to the middle of the page.
+- **A menu at the left** (☰): the sensor's numbers, *Calibrate again*,
+  *Disconnect*, the switches for sound, night and the timing meter, and the
+  credits. The header keeps only the name and the Dart.
 - **The licence**: PolyForm Noncommercial 1.0.0, as i2c.ninja; the plane
   model stays CC BY.
 

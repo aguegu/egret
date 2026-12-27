@@ -33,10 +33,48 @@
   max-height: 62%;
   translate: -50% 0;
 }
+/* the menu: the page's whole left side, sliding in */
+.menu {
+  width: min(19rem, 85vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  translate: 0 0;
+  transition: translate 0.25s ease-out;
+}
+.menu::backdrop {
+  background: rgb(2 6 23 / 0.35);
+}
+@starting-style {
+  .menu[open] {
+    translate: -100% 0;
+  }
+}
 /* the timing meter: under the header; on a wide screen at the bottom right */
 .meter {
   top: 4rem;
   left: 0.75rem;
+}
+/* "All set!": over the plane, in and out by itself (App.vue's CHEER_MS) */
+.cheer {
+  top: 16%;
+  left: 0;
+  width: 100%;
+  animation: cheer 2.8s ease-out both;
+}
+@keyframes cheer {
+  0% { opacity: 0; scale: 0.6; }
+  12% { opacity: 1; scale: 1.08; }
+  20%, 75% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.35s;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 @media (orientation: landscape) {
   .panel {

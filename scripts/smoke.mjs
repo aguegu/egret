@@ -34,7 +34,18 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const connect = () => page.getByRole('button', { name: 'Connect your Dart' }).click();
   const shot = (name) => page.screenshot({ path: `${SHOTS}/egret-${name}.png` });
-  const done = page.getByRole('heading', { name: 'All set!' });
+  const card = page.locator('main'), menu = page.getByRole('button', { name: 'Menu', exact: true });
+  const pick = async (name) => {
+    await menu.click();
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+  const flip = async (name) => {
+    await menu.click();
+    await page.getByRole('switch', { name }).click();
+    await page.keyboard.press('Escape');
+  };
+  const NUMBERS = 'Your sensor\'s numbers';
+  const soon = (what, state = 'visible') => what.waitFor({ state, timeout: 20000 }).then(() => true, () => false);
 
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
@@ -46,23 +57,32 @@ try {
     await page.waitForTimeout(700); // the plane turned
     await shot(`pose-${i + 1}`);
   }
-  check(await done.waitFor({ timeout: 20000 }).then(() => true, () => false), 'all six recorded');
+  check(await soon(page.getByText('All set!')), 'all six recorded');
+  await page.waitForTimeout(250);
+  await shot('done');
+  check(await soon(card, 'hidden'), 'the card goes once it\'s done');
+  await page.waitForTimeout(1200); // the plane glided to the middle
+  await shot('flying');
+  await menu.click();
+  await page.waitForTimeout(500);
+  await shot('menu');
+  await page.keyboard.press('Escape');
+  await pick(NUMBERS);
   const rows = await page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => Number(td.textContent.replace('−', '-')))));
   const near = (a, b, by) => Math.abs(a - b) <= by;
   check(rows.length === 3 && rows.every(([o, s, g], k) => near(o, OFFSET[k], 0.003) && near(s, SCALE[k], 0.003) && near(g, GYRO[k], 0.03)), `finds the fake's own errors: ${JSON.stringify(rows)}`);
-  await page.waitForTimeout(250);
-  await shot('done');
-  await page.getByText('The numbers').click();
+  await page.waitForTimeout(500);
   await shot('numbers');
   await page.reload();
   await connect();
-  check(await done.waitFor({ timeout: 10000 }).then(() => true, () => false), 'kept over a reload');
-  await page.getByRole('button', { name: 'Switch to night' }).click();
-  await page.getByRole('button', { name: 'Play again' }).click();
+  check(await soon(card, 'hidden'), 'kept over a reload: no card, straight to the sky');
+  await flip('Night');
+  await pick('Calibrate again');
   await page.waitForTimeout(700);
   await shot('night');
   await page.getByRole('button', { name: 'Keep the old one' }).click();
-  check(await done.isVisible(), 'the old values kept when asked');
+  check(await soon(card, 'hidden'), 'the old values kept when asked');
+  await pick(NUMBERS);
   for (const [name, size] of WIDE) {
     await page.setViewportSize(size);
     await page.waitForTimeout(500);
@@ -73,8 +93,10 @@ try {
     }), `${name}: the scene fills the page, the panel at its left`);
   }
   await page.setViewportSize(PHONE);
-  await page.getByRole('button', { name: 'Forget it' }).click();
-  check(await done.isHidden(), 'forgotten when asked');
+  await page.getByRole('button', { name: 'Forget them' }).click();
+  check(await soon(page.getByRole('heading', { name: 'Level' })), 'forgotten when asked: the poses again');
+  await pick('Disconnect');
+  check(await soon(page.getByRole('button', { name: 'Connect your Dart' })), 'disconnected from the menu');
   // the timing meter: shown, reading, and tracked by the server
   await page.goto(`${url}&perf`);
   await connect();
@@ -90,8 +112,8 @@ try {
   const bad = await page.evaluate(() => fetch('/__perf', { method: 'POST', body: '{nonsense' }).then((r) => r.status));
   check(bad === 400, 'a broken report is refused, the server carries on');
   errors.splice(0, errors.length, ...errors.filter((e) => !/status of 400/.test(e))); // the one just made
-  await page.getByRole('button', { name: 'Close the timing meter' }).click();
-  check(await meter.isHidden(), 'the meter closes');
+  await flip('Timing meter');
+  check(await meter.isHidden(), 'the menu switches the meter off');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
 } finally {
   await browser.close();

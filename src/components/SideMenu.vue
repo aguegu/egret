@@ -1,0 +1,45 @@
+<script setup>
+// The menu, from the left: what can be done, the switches, the credits. A
+// <dialog>, so Esc, the focus and what's behind it are the browser's to mind.
+//   actions: [{ name, run }]; switches: [{ name, on, flip }]
+import { ref } from 'vue';
+import { version } from '../../package.json';
+
+defineProps({ actions: { type: Array, required: true }, switches: { type: Array, required: true } });
+const dialog = ref(null);
+const close = () => dialog.value.close();
+function pick(action) {
+  close();
+  action.run();
+}
+const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold hover:bg-white/10';
+</script>
+
+<template>
+  <button type="button" class="rounded-full bg-slate-900/70 p-2.5 text-white hover:bg-slate-900" aria-label="Menu" aria-haspopup="dialog" @click="dialog.showModal()">
+    <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+  </button>
+  <!-- a click on the dialog itself is one beside its content -->
+  <dialog ref="dialog" class="menu bg-slate-900/95 text-white" aria-label="Menu" @click.self="close">
+    <div class="flex min-h-full flex-col gap-1 p-3">
+      <div class="mb-2 flex items-center gap-2">
+        <img src="/favicon.svg" alt="" class="h-8 w-8">
+        <span class="flex-1 text-lg font-black">Meshmass Egret</span>
+        <button type="button" class="rounded-full p-2 leading-none hover:bg-white/10" aria-label="Close the menu" @click="close">✕</button>
+      </div>
+      <button v-for="a in actions" :key="a.name" type="button" :class="row" @click="pick(a)">{{ a.name }}</button>
+      <hr v-if="actions.length" class="my-2 border-white/15">
+      <button v-for="s in switches" :key="s.name" type="button" role="switch" :aria-checked="s.on" :class="row" @click="s.flip">
+        <span class="flex-1">{{ s.name }}</span>
+        <span class="h-6 w-10 rounded-full p-0.5 transition-colors" :class="s.on ? 'bg-amber-300' : 'bg-white/25'" aria-hidden="true">
+          <span class="block h-5 w-5 rounded-full bg-white shadow transition-transform" :class="{ 'translate-x-4': s.on }" />
+        </span>
+      </button>
+      <p class="mt-auto px-3 pt-6 text-xs leading-relaxed text-slate-300">
+        Version {{ version }}<br>
+        Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
+        Drivers: <a href="https://github.com/aguegu/atiic" class="underline">atiic</a>
+      </p>
+    </div>
+  </dialog>
+</template>

@@ -21,6 +21,7 @@ const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // behind it, to its right
 const REACH = 2.5; // the plane's, whichever way it's turned, and some room
 const FOLLOW = 9, GHOST_TURN = 5; // 1/s
 const SPIN = 24; // the propeller, rad/s
+const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
 const CLOUDS = 26, CLOUD_FROM = 55, CLOUD_TO = -30, CLOUD_SPEED = 5; // m, m/s
@@ -66,6 +67,7 @@ sparks.visible = false;
 scene.add(sparks);
 
 let renderer = null, model = null, frame = 0, last = 0, gone = false;
+let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const smooth = { x: 0, y: 0, z: 1 };
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -78,12 +80,20 @@ function celebrate(all) {
 defineExpose({ celebrate });
 
 const toward = (rate, dt) => 1 - Math.exp(-rate * dt);
-function fit() {
-  const { clientWidth: w, clientHeight: h } = canvas.value, { top, left, bottom } = props.covered;
+function resize() {
+  const { clientWidth: w, clientHeight: h } = canvas.value;
   if (!w || !h) return;
-  const free = Math.max(1, Math.min(w - left, h - top - bottom));
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(w, h, false);
+  cover = null; // no gliding: the page itself changed
+}
+function place(dt) {
+  const { clientWidth: w, clientHeight: h } = canvas.value;
+  if (!w || !h) return;
+  const near = calm ? 1 : toward(GLIDE, dt);
+  cover = cover ? Object.fromEntries(Object.entries(cover).map(([k, v]) => [k, v + (props.covered[k] - v) * near])) : { ...props.covered };
+  const { top, left, bottom } = cover;
+  const free = Math.max(1, Math.min(w - left, h - top - bottom));
   camera.aspect = w / h;
   camera.position.copy(EYE).setLength((REACH * h) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * free));
   camera.setViewOffset(w, h, -left / 2, (bottom - top) / 2, w, h);
@@ -129,6 +139,7 @@ function draw(now) {
     sparks.instanceMatrix.needsUpdate = true;
     sparkColour.opacity = 1 - spark;
   }
+  place(dt);
   renderer.render(scene, camera);
 }
 
@@ -138,7 +149,6 @@ function light() {
   sky.intensity = props.dark ? 1 : 1.3;
 }
 watch(() => props.dark, light, { immediate: true });
-watch(() => props.covered, () => { if (renderer) fit(); });
 
 onMounted(async () => {
   try {
@@ -151,12 +161,14 @@ onMounted(async () => {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   body.add(model.plane);
   scene.add(model.ghost);
-  fit();
+  resize();
+  addEventListener('resize', resize);
   frame = requestAnimationFrame(draw);
 });
 onBeforeUnmount(() => {
   gone = true;
   cancelAnimationFrame(frame);
+  removeEventListener('resize', resize);
   scene.traverse((o) => {
     o.geometry?.dispose();
     o.material?.map?.dispose();
