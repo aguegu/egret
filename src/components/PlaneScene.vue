@@ -1,6 +1,8 @@
 <script setup>
 // The scene over the whole page: the plane in the air, moving with the
-// sensor; a white ghost in the position to match; clouds going by. The plane
+// sensor; a white ghost in the position to match. Clouds go by; calibrating,
+// there's only a still floor grid in space, to tell the camera's angle by
+// (App.vue has what's behind: the sky, or space). The plane
 // sits in the middle of what the panel leaves free, a ring round it filling
 // as a position is recorded.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -14,6 +16,7 @@ const props = defineProps({
   hold: { type: Number, default: 0 }, // 0-1
   covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
   dark: { type: Boolean, required: true },
+  space: { type: Boolean, required: true }, // the grid, not the clouds
 });
 
 THREE.ColorManagement.enabled = false; // the colours are the screen's, used as they are
@@ -25,6 +28,9 @@ const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
 const CLOUDS = 26, CLOUD_FROM = 55, CLOUD_TO = -30, CLOUD_SPEED = 5; // m, m/s
+const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
+const FADE = 45; // m, past the plane: the grid's end
+const CHANGE = 6; // 1/s: sky to space and back
 const SPARKS = 36, SPARK_S = 0.9;
 const LEVEL = '+z';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,6 +65,36 @@ const clouds = Array.from({ length: CLOUDS }, () => {
   scene.add(cloud);
   return cloud;
 });
+// the floor: a line every metre, a brighter one every five, gone far away.
+// Drawn on one surface: WebGL's own lines are a pixel thin
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { opacity: { value: 0 }, near: { value: 0 } },
+  vertexShader: `
+    varying vec3 at;
+    void main() {
+      at = (modelMatrix * vec4(position, 1.0)).xyz;
+      gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+    }`,
+  fragmentShader: `
+    uniform float opacity, near;
+    varying vec3 at;
+    float lines(float cell, float px) {
+      vec2 p = at.xz / cell, a = fwidth(p); // a: cells to a pixel
+      vec2 d = abs(fract(p - 0.5) - 0.5) / a; // px to the nearest line
+      vec2 on = clamp(px / 2.0 + 0.5 - d, 0.0, 1.0) * (1.0 - smoothstep(0.15, 0.4, a));
+      return max(on.x, on.y);
+    }
+    void main() {
+      float small = lines(${CELL.toFixed(1)}, 1.5) * 0.4, big = lines(${(CELL * CELLS_A_BLOCK).toFixed(1)}, 2.5) * 0.85;
+      float far = smoothstep(near, near + ${FADE.toFixed(1)}, distance(at, cameraPosition));
+      gl_FragColor = vec4(0.37, 0.66, 0.86, max(small, big) * (1.0 - far) * opacity);
+    }`,
+}));
+floor.position.y = FLOOR;
+floor.renderOrder = -1; // before the see-through ghost
+scene.add(floor);
 const sparkColour = new THREE.MeshBasicMaterial({ color: '#ffd35c', transparent: true, side: THREE.DoubleSide });
 const sparks = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), sparkColour, SPARKS);
 const ways = Array.from({ length: SPARKS }, () => new THREE.Vector3().randomDirection());
@@ -67,6 +103,7 @@ sparks.visible = false;
 scene.add(sparks);
 
 let renderer = null, model = null, frame = 0, last = 0, gone = false;
+let inSpace = props.space ? 1 : 0; // eased
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const smooth = { x: 0, y: 0, z: 1 };
@@ -96,6 +133,7 @@ function place(dt) {
   const free = Math.max(1, Math.min(w - left, h - top - bottom));
   camera.aspect = w / h;
   camera.position.copy(EYE).setLength((REACH * h) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * free));
+  floor.material.uniforms.near.value = camera.position.length() + REACH;
   camera.setViewOffset(w, h, -left / 2, (bottom - top) / 2, w, h);
 }
 
@@ -122,11 +160,15 @@ function draw(now) {
   model.propeller.rotation.x = calm ? 0 : t * SPIN;
   model.ghost.visible = !!props.ghost && attitude.angleTo(model.ghost.quaternion) > MATCHED;
 
+  inSpace += ((props.space ? 1 : 0) - inSpace) * (calm ? 1 : toward(CHANGE, dt));
+  floor.visible = inSpace > 0.01;
+  floor.material.uniforms.opacity.value = inSpace;
   for (const c of clouds) {
+    c.visible = inSpace < 0.99;
     if (!calm) c.position.x -= CLOUD_SPEED * dt;
     if (c.position.x < CLOUD_TO) c.position.x = CLOUD_FROM;
     // grown in far ahead, shrunk away behind
-    c.scale.setScalar(c.userData.size * Math.min(1, (CLOUD_FROM - c.position.x) / 12, (c.position.x - CLOUD_TO) / 6));
+    c.scale.setScalar(c.userData.size * (1 - inSpace) * Math.min(1, (CLOUD_FROM - c.position.x) / 12, (c.position.x - CLOUD_TO) / 6));
   }
   const spark = (now - popped) / 1000 / SPARK_S;
   sparks.visible = spark < 1 && !calm;

@@ -16,6 +16,8 @@ Newest first.
   bottom of an upright phone.
 - **The card goes once the calibration is done** (at once for a sensor
   calibrated before), the plane gliding to the middle of the page.
+- **Calibrating in space**: a still floor grid instead of the sky and the
+  clouds, to tell the camera's angle by; the sky comes back when it's done.
 - **A menu at the left** (☰): the sensor's numbers, *Calibrate again*,
   *Disconnect*, the switches for sound, night and the timing meter, and the
   credits. The header keeps only the name and the Dart.

@@ -69,6 +69,7 @@ const { state, failure, sensor, rate, lost, connect, disconnect } = useMpu((t, a
   live.value = { accel, gyro };
 });
 const running = computed(() => state.value === 'running');
+const calibrating = computed(() => running.value && !values.value);
 watch(running, (on) => { if (!on) up = null; });
 
 function cheer() {
@@ -143,14 +144,15 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
 
 <template>
   <div class="fixed inset-0 overflow-hidden bg-linear-to-b from-sky-500 to-sky-200 text-white dark:from-slate-950 dark:to-sky-950">
+    <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
       ref="scene" class="absolute inset-0" :up="latestUp" :covered="covered" :dark="dark"
-      :ghost="running && !values ? step.target?.key : null" :hold="step.hold"
+      :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
     />
 
     <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
       <SideMenu :actions="actions" :switches="switches" />
-      <span class="flex flex-col leading-none text-slate-950 dark:text-white"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
+      <span class="flex flex-col leading-none transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
       <span class="flex-1" />
       <span v-if="running" class="rounded-full bg-slate-900/70 px-3 py-1.5 text-xs tabular-nums">Dart-{{ sensor.dart.slice(-4) }}<template v-if="rate"> · {{ rate }}/s</template></span>
     </header>

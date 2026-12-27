@@ -47,6 +47,21 @@ try {
   const NUMBERS = 'Your sensor\'s numbers';
   const soon = (what, state = 'visible') => what.waitFor({ state, timeout: 20000 }).then(() => true, () => false);
 
+  const inSpace = () => page.locator('.space').evaluate((e) => getComputedStyle(e).opacity === '1');
+  // the grid's own pixels, between the header and the ring
+  const gridSeen = async () => {
+    const png = (await page.screenshot({ clip: { x: 0, y: 70, width: PHONE.width, height: 70 } })).toString('base64');
+    return page.evaluate(async (data) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, img.width, img.height).data;
+      let lit = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i + 2] > 60) lit++;
+      return lit / (px.length / 4);
+    }, png);
+  };
+
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
   await shot('start');
@@ -56,6 +71,10 @@ try {
     check(seen, `asks for ${name}`);
     await page.waitForTimeout(700); // the plane turned
     await shot(`pose-${i + 1}`);
+    if (i === 0) {
+      const lit = await gridSeen();
+      check(await inSpace() && lit > 0.02 && lit < 0.7, `calibrating in space, over a grid: ${(lit * 100).toFixed(0)}% of it lines`);
+    }
   }
   check(await soon(page.getByText('All set!')), 'all six recorded');
   await page.waitForTimeout(250);
@@ -63,6 +82,7 @@ try {
   check(await soon(card, 'hidden'), 'the card goes once it\'s done');
   await page.waitForTimeout(1200); // the plane glided to the middle
   await shot('flying');
+  check(!await inSpace(), 'flying in the sky');
   await menu.click();
   await page.waitForTimeout(500);
   await shot('menu');
