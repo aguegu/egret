@@ -99,10 +99,33 @@ try {
   await shot('known');
   await connect();
   check(await soon(card, 'hidden'), 'kept over a reload: no card, straight to the sky');
+  // the sensor off its connector, and on again
+  const part = () => page.evaluate(() => { dispatchEvent(new Event('fake-part')); });
+  const warning = page.getByRole('alert').filter({ hasText: 'MPU-6050 not answering' });
+  await part();
+  check(await soon(warning) && await card.isHidden(), 'the sensor gone: a frame round the display, no card');
+  check(await page.locator('.gap-frame').evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return r.width === innerWidth && r.height === innerHeight && getComputedStyle(e).boxShadow.includes('inset');
+  }), 'the frame is the whole display\'s');
+  await shot('gone');
+  await page.setViewportSize(WIDE[0][1]);
+  await page.waitForTimeout(500);
+  await shot('gone-wide');
+  await page.setViewportSize(PHONE);
+  await part();
+  check(await soon(warning, 'hidden') && await soon(page.getByText(/· [1-9]\d*\/s/)), 'the sensor back: the frame goes, readings again');
   await flip('Night');
   await pick('Calibrate again');
   await page.waitForTimeout(700);
   await shot('night');
+  await part();
+  check(await soon(warning), 'the frame while calibrating too');
+  await shot('gone-night');
+  await part();
+  await soon(warning, 'hidden');
+  await page.waitForTimeout(500);
+  check(!await page.getByText('far from 1 g').isVisible(), 'and set up again when it\'s back: it reads right');
   await page.getByRole('button', { name: 'Keep the old one' }).click();
   check(await soon(card, 'hidden'), 'the old values kept when asked');
   await pick(NUMBERS);

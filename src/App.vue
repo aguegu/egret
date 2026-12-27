@@ -4,6 +4,7 @@
 // the words are in a panel at its left (at the bottom of a tall screen), gone
 // once it's done. Everything else is in the menu.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import GapFrame from './components/GapFrame.vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
 import SideMenu from './components/SideMenu.vue';
@@ -88,7 +89,7 @@ function cheer() {
   clearTimeout(cheerTimer);
   cheerTimer = setTimeout(() => { cheering.value = false; }, CHEER_MS);
 }
-const panelShown = computed(() => !running.value || !values.value || opened.value || lost.value);
+const panelShown = computed(() => !running.value || !values.value || opened.value);
 
 function begin() {
   readySound();
@@ -167,6 +168,8 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
       :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
     />
 
+    <GapFrame v-if="lost" :chip="sensor.chip" />
+
     <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
       <SideMenu :actions="actions" :switches="switches" />
       <span class="flex flex-col leading-none transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
@@ -181,7 +184,6 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <Transition name="fade">
       <main v-show="panelShown" ref="panel" class="panel absolute flex flex-col items-center gap-3 overflow-y-auto rounded-3xl bg-slate-900/80 p-5 text-center shadow-xl">
         <p v-if="failure" class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" role="alert"><b>{{ failure.title }}.</b> {{ failure.detail }}</p>
-        <p v-if="lost" class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" role="alert"><b>The sensor stopped answering.</b> Check its connector.</p>
 
         <template v-if="!running">
           <h1 class="text-3xl font-black tracking-tight">{{ known ? 'Ready to fly' : 'Pre-flight check' }}</h1>

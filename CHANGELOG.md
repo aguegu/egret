@@ -28,6 +28,8 @@ Newest first.
   sensor's turned flat. That heading creeps, as nothing measures north: *Nose
   forward* in the menu sets it straight. (A sensor not calibrated flies
   without the heading.)
+- **A sensor not answering**: an amber frame round the whole display, as
+  i2c.ninja's, instead of the card; it goes when the sensor's back.
 - **A menu at the left** (☰): the sensor's numbers, *Calibrate again*,
   *Disconnect*, the switches for sound, night and the timing meter, and the
   credits. The header keeps only the name and the Dart.

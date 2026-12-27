@@ -1,13 +1,15 @@
 // A Dart that isn't there, an MPU-6050 at 0x68 on it: ?fake, for trying the
 // page without hardware. It answers as atiic's bus does, and is turned
 // through the six positions by itself; its sensor is off by OFFSET, SCALE
-// and GYRO, which the calibration should find.
+// and GYRO, which the calibration should find. dispatchEvent(new Event(
+// 'fake-part')) takes the sensor off, and once more puts it back.
 export const OFFSET = [0.04, -0.02, 0.07]; // g
 export const SCALE = [1.02, 0.98, 1.01];
 export const GYRO = [1.2, -0.7, 0.4]; // deg/s
 
 const ADDRESS = 0x68;
-const REG_GYRO_CONFIG = 0x1b, REG_ACCEL_CONFIG = 0x1c, REG_DATA = 0x3b, REG_WHO_AM_I = 0x75;
+const REG_GYRO_CONFIG = 0x1b, REG_ACCEL_CONFIG = 0x1c, REG_DATA = 0x3b, REG_PWR_MGMT_1 = 0x6b, REG_WHO_AM_I = 0x75;
+const ASLEEP = 0x40; // PWR_MGMT_1 at power-on, by which atiic knows to set it up again
 const ACCEL_LSB_2G = 16384, GYRO_LSB_250 = 131;
 const ROUND_TRIP_MS = 1;
 const REST_MS = 1700, TURN_MS = 500;
@@ -38,6 +40,17 @@ export class FakeDart {
     this.regs[REG_WHO_AM_I] = ADDRESS;
     this.device = new EventTarget();
     this.t0 = performance.now();
+    this.parted = false;
+    globalThis.addEventListener?.('fake-part', () => {
+      this.parted = !this.parted;
+      this.regs.fill(0, 0, REG_WHO_AM_I); // its power gone, its settings too
+      this.regs[REG_PWR_MGMT_1] = ASLEEP;
+    });
+  }
+
+  async roundTrip() {
+    await delay(ROUND_TRIP_MS);
+    if (this.parted) throw new Error('no answer');
   }
 
   async info() { return { uniqueId: 'FAKE' }; }
@@ -45,12 +58,12 @@ export class FakeDart {
   async close() {}
 
   async write(address, [reg, ...data]) {
-    await delay(ROUND_TRIP_MS);
+    await this.roundTrip();
     data.forEach((b, i) => { this.regs[reg + i] = b; });
   }
 
   async writeRead(address, [reg], n) {
-    await delay(ROUND_TRIP_MS);
+    await this.roundTrip();
     return reg === REG_DATA ? this.data(n) : this.regs.slice(reg, reg + n);
   }
 
