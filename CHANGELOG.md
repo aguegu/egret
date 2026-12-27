@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.5.0 (not released)
+## 0.5.0 (2026-12-27)
 
 - **Hills**, a switch in the menu, off at first: plateaus with steep sides and
   valleys to fly through, up to 260 m; slopes shaded, in the world and on the

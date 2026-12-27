@@ -5,7 +5,7 @@ version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
 Dart over Bluetooth; 0.2.0 the plane flown by gyro and
 accelerometer, the menu, the timing meter; 0.3.0 the
 flight, its instruments, a sea with islands; 0.4.0 the
-mini map and photos. A static single-page app, no
+mini map and photos; 0.5.0 hills, a switch in the menu. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on
