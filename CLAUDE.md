@@ -18,8 +18,9 @@ before.
   scene over the whole page (the live plane; the white one to match
   over a grid in space, or clouds).
 - `src/lib/flight.js`: how it flies (cruise speed, altitude, turning);
-  `src/lib/sea.js`: what's below, one picture for
-  the world and `src/components/MiniMap.vue`; `src/components/FlightInstruments.vue`.
+  `src/lib/terrain.js`: the land's heights, made
+  up, plain numbers for the flight too; `src/lib/ground.js`: it drawn, one
+  picture for the world and `src/components/MiniMap.vue`; `src/components/FlightInstruments.vue`.
   Schematik Skyflight has no licence: its ideas, never its code.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).

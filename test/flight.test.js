@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALTITUDE, CRUISE, fly, HIGHEST, LOWEST, takeOff } from '../src/lib/flight.js';
+import { ALTITUDE, CLEAR, CRUISE, fly, HIGHEST, takeOff } from '../src/lib/flight.js';
+import { groundAt } from '../src/lib/terrain.js';
 
 const RAD = Math.PI / 180;
 const held = (up, seconds, f = takeOff()) => {
@@ -29,7 +30,7 @@ test('nose up climbs, nose down dives, never out of its heights', () => {
   assert.ok(held(nose(-20), 3).altitude < ALTITUDE - 15);
   const high = held(nose(60), 200), low = held(nose(-60), 200);
   assert.ok(high.altitude <= HIGHEST && high.altitude > HIGHEST - 1);
-  assert.ok(low.altitude >= LOWEST && low.altitude < LOWEST + 1);
+  assert.ok(low.altitude >= CLEAR && low.altitude < CLEAR + 1);
 });
 
 test('it leans as the sensor does, but never far, and never turns over', () => {
@@ -51,7 +52,7 @@ test('thrown about for minutes, it stays in its box and moves gently', () => {
     const n = Math.hypot(...f.up);
     fly(f, f.up.map((v) => v / n), 1 / 60);
     assert.ok(Math.abs(f.roll) < 40 * RAD && Math.abs(f.pitch) < 25 * RAD);
-    assert.ok(f.altitude >= LOWEST && f.altitude <= HIGHEST);
+    assert.ok(f.altitude >= CLEAR && f.altitude <= HIGHEST);
     assert.ok(Math.abs(f.roll - was.roll) <= 150 * RAD / 60 + 1e-9);
     was = { ...f };
   }
@@ -65,4 +66,27 @@ test('at the lowest and the highest the nose comes level by itself', () => {
 test('a long pause isn\'t flown through at once', () => {
   const f = fly(takeOff(), [0, 0, 1], 30);
   assert.ok(f.x <= CRUISE * 0.1 + 1e-9);
+});
+
+test('no crash: over the hills, dived at and thrown about, it always clears them, gently', () => {
+  let a = 7;
+  const chance = () => (a = (a * 48271) % 2147483647) / 2147483647; // the same each time
+  let nearest = Infinity, steepest = 0, highest = 0;
+  for (let run = 0; run < 40; run++) {
+    const f = takeOff();
+    f.heading = run;
+    let up = nose(-40);
+    for (let i = 0; i < 60 * 45; i++) {
+      if (run % 2 && i % 90 === 0) up = [Math.sin(-chance()), chance() - 0.5, 0.6];
+      const n = Math.hypot(...up);
+      fly(f, up.map((v) => v / n), 1 / 60, groundAt);
+      const ground = groundAt(f.x, f.z);
+      nearest = Math.min(nearest, f.altitude - ground);
+      highest = Math.max(highest, ground);
+      steepest = Math.max(steepest, f.climb);
+    }
+  }
+  assert.ok(highest > 120);
+  assert.ok(nearest > 20, `${nearest} m`);
+  assert.ok(steepest <= 25, `${steepest} m/s`);
 });

@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 0.5.0 (not released)
+
+- **The land stands up**: hills, plateaus with steep sides, valleys to fly
+  through, up to 260 m; its slopes shaded, in the world and on the map. The
+  same islands each time.
+- **Still no crash**: the plane sees a hill coming, the way it's turning, and
+  rises over it in good time, 45 m clear, whatever the hand does.
+
 ## 0.4.0 (2026-12-27)
 
 - **A mini GPS map**: the islands from above, the plane in the middle, the way

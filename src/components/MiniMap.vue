@@ -4,7 +4,8 @@
 import { onMounted, ref } from 'vue';
 import { turnMap } from '../lib/map.js';
 import { pieceOf } from '../lib/photo.js';
-import { seaPicture, TILE_M } from '../lib/sea.js';
+import { groundPicture } from '../lib/ground.js';
+import { TILE_M } from '../lib/terrain.js';
 
 const ACROSS_M = 3200; // the map's width: some 35 s of flight ahead
 const SIDE = 512; // px: the picture made this small once, not every frame
@@ -19,7 +20,7 @@ onMounted(() => {
   small.width = small.height = SIDE;
   const s = small.getContext('2d');
   s.imageSmoothingQuality = 'high';
-  s.drawImage(seaPicture(), 0, 0, SIDE, SIDE);
+  s.drawImage(groundPicture(), 0, 0, SIDE, SIDE);
   g = canvas.value.getContext('2d', { alpha: false });
   ground = g.createPattern(small, 'repeat');
 });

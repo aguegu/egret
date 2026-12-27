@@ -2,6 +2,8 @@
 // the fake Dart (?fake), lets it go through the six positions, and checks the
 // values found are the ones it was made with, that they're kept over a
 // reload, and that no error is thrown. Screenshots to SHOTS (default /tmp).
+// Two parts side by side, each its own browser storage: one calibrates and
+// flies, the other starts calibrated.
 //
 //   npm run build && npm run smoke
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
@@ -17,19 +19,24 @@ const SHOTS = process.env.SHOTS ?? '/tmp';
 const PHONE = { width: 390, height: 844 };
 const WIDE = [['desktop', { width: 1280, height: 720 }], ['phone-sideways', { width: 740, height: 360 }]];
 
+// what calibrating the fake finds, kept as src/lib/store.js keeps it
+const SENSOR = { dart: 'FAKE', chip: 'MPU-6050', address: 0x68 };
+const SEED = ['egret/calibrations', JSON.stringify({ [`Dart:${SENSOR.dart}|${SENSOR.chip}|${SENSOR.address}`]: { accelOffsetG: OFFSET, accelScale: SCALE, gyroOffsetDps: GYRO, ...SENSOR, savedAt: new Date().toISOString() } })];
+
 const kept = mkdtempSync(join(tmpdir(), 'egret-smoke-'));
 process.env.PERF_LOG = join(kept, 'perf.log'); // vite.config.js reads it
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: false }, logLevel: 'silent' });
-const url = `${server.resolvedUrls.local[0]}?fake`;
+const url = `${server.resolvedUrls.local[0]}?fake=held`;
 const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let failed = 0;
 const check = (ok, what) => {
-  console.log(`${ok ? 'ok    ' : 'FAIL  '} ${what}`);
+  console.log(`${ok ? 'ok    ' : 'FAIL  '} ${what} (${(performance.now() / 1000).toFixed(0)} s)`);
   if (!ok) failed++;
 };
-try {
-  const page = await browser.newPage({ viewport: PHONE });
-  const errors = [];
+// a page of its own, and the ways to work it
+async function open(seed) {
+  const context = await browser.newContext({ viewport: PHONE }), page = await context.newPage(), errors = [];
+  if (seed) await page.addInitScript(([k, v]) => { localStorage.setItem(k, v); }, seed);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const connect = () => page.getByRole('button', { name: 'Connect your Dart' }).click();
@@ -44,7 +51,6 @@ try {
     await page.getByRole('switch', { name }).click();
     await page.keyboard.press('Escape');
   };
-  const NUMBERS = 'Your sensor\'s numbers';
   const soon = (what, state = 'visible') => what.waitFor({ state, timeout: 20000 }).then(() => true, () => false);
 
   const inSpace = () => page.locator('.space').evaluate((e) => getComputedStyle(e).opacity === '1');
@@ -74,6 +80,14 @@ try {
     return { side: c.width, sea: sea / (px.length / 4), sum };
   });
 
+  const pose = (n) => page.evaluate((detail) => { dispatchEvent(new CustomEvent('fake-pose', { detail })); }, n);
+  const dials = page.getByLabel('Instruments'), altitude = async () => Number((await dials.innerText()).match(/Altitude\s+(\d+)/)?.[1]);
+  return { page, errors, connect, shot, card, menu, pick, flip, soon, inSpace, gridSeen, map, mapNow, pose, dials, altitude };
+}
+const NUMBERS = 'Your sensor\'s numbers';
+
+async function calibrateAndFly() {
+  const { page, errors, connect, shot, card, menu, pick, soon, inSpace, gridSeen, map, mapNow, pose, dials, altitude } = await open();
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
   await shot('start');
@@ -88,6 +102,7 @@ try {
       const lit = await gridSeen();
       check(await inSpace() && lit > 0.02 && lit < 0.7, `calibrating in space, over a grid: ${(lit * 100).toFixed(0)}% of it lines`);
     }
+    await pose(i); // the sensor turned so, and held
   }
   check(await soon(page.getByText('All set!')), 'all six recorded');
   await page.waitForTimeout(250);
@@ -96,11 +111,11 @@ try {
   await page.waitForTimeout(1200); // the plane glided to the middle
   await shot('flying');
   check(!await inSpace(), 'flying in the sky');
+  await pose(null);
   const from = await mapNow();
   await page.waitForTimeout(1000);
   const to = await mapNow();
   check(await map.isVisible() && from.side > 80 && from.sum !== to.sum, `the map, moving: ${(to.sea * 100).toFixed(0)}% sea`);
-  const dials = page.getByLabel('Instruments'), altitude = async () => Number((await dials.innerText()).match(/Altitude\s+(\d+)/)?.[1]);
   const first = await altitude();
   check(await dials.isVisible() && /Speed\s+162\s+km\/h/.test(await dials.innerText()) && Math.abs(first - 300) < 60, `the instruments: 162 km/h, ${first} m`);
   check(await page.waitForFunction((a) => Math.abs(Number(document.querySelector('.instruments').innerText.match(/Altitude\s+(\d+)/)[1]) - a) > 5, first, { timeout: 15000 }).then(() => true, () => false), 'nose up or down, the altitude changes');
@@ -137,6 +152,27 @@ try {
   await shot('known');
   await connect();
   check(await soon(card, 'hidden'), 'kept over a reload: no card, straight to the sky');
+  await pick(NUMBERS);
+  await page.getByRole('button', { name: 'Forget them' }).click();
+  check(await soon(page.getByRole('heading', { name: 'Level' })), 'forgotten when asked: the poses again');
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  check(await soon(card, 'hidden'), 'the calibration can be skipped');
+  await page.reload();
+  await connect();
+  check(await soon(card, 'hidden'), 'and isn\'t asked for again');
+  await pick('Calibrate');
+  check(await soon(page.getByRole('heading', { name: 'Level' })), 'until it\'s wanted');
+  await pick('Disconnect');
+  check(await soon(page.getByRole('button', { name: 'Connect your Dart' })), 'disconnected from the menu');
+  check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.context().close(); // drawing no more, for the other part's sake
+}
+
+async function partAndMeter() {
+  const { page, errors, connect, shot, card, menu, pick, flip, soon, altitude } = await open(SEED);
+  await page.goto(url);
+  await connect();
+  check(await soon(card, 'hidden'), 'calibrated before: straight to the sky');
   // the sensor off its connector, and on again
   const part = () => page.evaluate(() => { dispatchEvent(new Event('fake-part')); });
   const warning = page.getByRole('alert').filter({ hasText: 'MPU-6050 not answering' });
@@ -183,17 +219,6 @@ try {
     }), `${name}: the scene fills the page, the panel at its left`);
   }
   await page.setViewportSize(PHONE);
-  await page.getByRole('button', { name: 'Forget them' }).click();
-  check(await soon(page.getByRole('heading', { name: 'Level' })), 'forgotten when asked: the poses again');
-  await page.getByRole('button', { name: 'Skip for now' }).click();
-  check(await soon(card, 'hidden'), 'the calibration can be skipped');
-  await page.reload();
-  await connect();
-  check(await soon(card, 'hidden'), 'and isn\'t asked for again');
-  await pick('Calibrate');
-  check(await soon(page.getByRole('heading', { name: 'Level' })), 'until it\'s wanted');
-  await pick('Disconnect');
-  check(await soon(page.getByRole('button', { name: 'Connect your Dart' })), 'disconnected from the menu');
   // the timing meter: shown, reading, and tracked by the server
   await page.goto(`${url}&perf`);
   await connect();
@@ -212,6 +237,11 @@ try {
   await flip('Timing meter');
   check(await meter.isHidden(), 'the menu switches the meter off');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.context().close(); // drawing no more, for the other part's sake
+}
+
+try {
+  for (const { reason } of await Promise.allSettled([calibrateAndFly(), partAndMeter()])) if (reason) check(false, `stopped: ${reason.stack}`);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));

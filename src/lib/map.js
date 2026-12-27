@@ -1,4 +1,4 @@
-// The mini map's sums: the ground's picture (lib/sea.js), turned so the way
+// The mini map's sums: the ground's picture (lib/ground.js), turned so the way
 // the plane flies is up. In the scene's axes +x is north and +z east; in the
 // picture x runs right and z down, the world's origin in its middle.
 

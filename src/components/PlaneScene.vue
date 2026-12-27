@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { develop } from '../lib/photo.js';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
-import { seaTexture, TILE_M } from '../lib/sea.js';
+import { createLand, groundTexture } from '../lib/ground.js';
+import { TILE_M } from '../lib/terrain.js';
 
 const props = defineProps({
   ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
@@ -33,9 +34,10 @@ const SPIN = 24; // the propeller, rad/s
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
-const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, CLOUD_HIGH = 950; // m: a square round the plane; heights
+const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 330, CLOUD_HIGH = 950; // m: a square round the plane; heights
 // m from the eye: a cloud comes out of the haze and never pops up; only its
 // parts this near thin out, as mist does, for the plane to be seen inside it
+const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
 const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
@@ -68,13 +70,12 @@ cloudColour.onBeforeCompile = (shader) => {
 };
 const clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), cloudColour, CLOUDS * PUFFS);
 clouds.frustumCulled = false;
-const cloudsAt = Array.from({ length: CLOUDS }, (_, c) => {
+const cloudsAt = Array.from({ length: CLOUDS }, () => {
   const size = 28 + Math.random() * 45, along = Math.random() * Math.PI, m = new THREE.Matrix4();
   const puffs = Array.from({ length: PUFFS }, (__, k) => {
     const middle = 1 - Math.abs(k - (PUFFS - 1) / 2) / PUFFS, s = size * middle * (0.8 + Math.random() * 0.5); // bigger in the middle
     const out = (k - (PUFFS - 1) / 2) * size * 0.75, side = (Math.random() - 0.5) * size;
-    clouds.setMatrixAt(c * PUFFS + k, m.makeScale(s * 1.25, s * 0.6, s));
-    return [Math.cos(along) * out - Math.sin(along) * side, s * 0.3, Math.sin(along) * out + Math.cos(along) * side];
+    return m.clone().makeScale(s * 1.25, s * 0.6, s).setPosition(Math.cos(along) * out - Math.sin(along) * side, s * 0.3, Math.sin(along) * out + Math.cos(along) * side).elements;
   });
   return { x: Math.random() * CLOUDS_M, y: CLOUD_LOW + Math.random() * (CLOUD_HIGH - CLOUD_LOW), z: Math.random() * CLOUDS_M, puffs };
 });
@@ -89,8 +90,8 @@ clouds.renderOrder = 2;
 cloudShells.renderOrder = 1;
 scene.add(cloudShells, clouds);
 // the sea, and the sky round it all: the haze at the horizon, blue above
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * FAR, 2 * FAR).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true }));
-sea.renderOrder = -2;
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * FAR, 2 * FAR).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
+sea.renderOrder = -1;
 const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR * 0.9, 24, 16), new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
@@ -143,6 +144,7 @@ let renderer = null, model = null, frame = 0, last = 0, gone = false;
 let inSpace = props.space ? 1 : 0; // eased
 let behind = 0; // rad: the heading the camera's behind, eased
 const eye = new THREE.Vector3(), YAW = new THREE.Vector3(0, 1, 0);
+let land = null; // lib/ground.js's
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -212,23 +214,39 @@ function draw(now) {
   floor.material.uniforms.opacity.value = inSpace;
   const outside = inSpace < 0.99;
   sea.visible = dome.visible = outside;
-  sea.material.opacity = dome.material.uniforms.opacity.value = 1 - inSpace;
+  dome.material.uniforms.opacity.value = 1 - inSpace;
   sea.position.y = -flight.altitude;
+  land.group.visible = outside;
+  // see-through only while changing: solid, the nearest is drawn first and hides the rest
+  const fading = inSpace > 0.01;
+  for (const m of [sea.material, land.material]) {
+    if (m.transparent !== fading) m.needsUpdate = true;
+    m.transparent = fading;
+    m.opacity = 1 - inSpace;
+  }
+  land.group.position.y = -flight.altitude;
+  if (outside) land.moveTo(flight.x, flight.z);
   sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
   clouds.visible = cloudShells.visible = outside;
   cloudColour.opacity = cloudDepth.opacity = 1 - inSpace;
   if (outside) {
     const to = clouds.instanceMatrix.array;
-    let at = 12; // a matrix's x, y and z
+    // only those that can be seen: not in the haze, nor beside or behind the eye
+    const ax = Math.cos(behind), az = Math.sin(behind);
+    let at = 0;
     for (const { x, y, z, puffs } of cloudsAt) {
       const cx = around(x - flight.x), cy = y - flight.altitude, cz = around(z - flight.z);
-      for (const [px, py, pz] of puffs) {
-        to[at] = cx + px;
-        to[at + 1] = cy + py;
-        to[at + 2] = cz + pz;
+      const far = Math.hypot(cx, cy, cz);
+      if (far > HAZED_TO || (cx * ax + cz * az < far * CLOUD_AHEAD - CLOUD_ROOM && inSpace < 0.01)) continue;
+      for (const puff of puffs) {
+        to.set(puff, at);
+        to[at + 12] += cx; // a matrix's x, y and z
+        to[at + 13] += cy;
+        to[at + 14] += cz;
         at += 16;
       }
     }
+    clouds.count = cloudShells.count = at / 16;
     clouds.instanceMatrix.needsUpdate = true;
   }
   const spark = (now - popped) / 1000 / SPARK_S;
@@ -251,6 +269,7 @@ function light() {
   cloudColour.emissive.set(props.dark ? '#16273d' : '#7c96a8');
   sky.intensity = props.dark ? 1 : 1.3;
   sea.material.color.set(props.dark ? '#2b3f63' : '#ffffff');
+  land?.material.color.copy(sea.material.color);
   const { haze, top } = dome.material.uniforms;
   haze.value.set(props.dark ? '#22395a' : '#cfe9f7');
   top.value.set(props.dark ? '#030818' : '#1d9bea');
@@ -266,7 +285,11 @@ onMounted(async () => {
   } catch {
     return; // no 3D here: the words still say what to do
   }
-  sea.material.map = seaTexture();
+  const ground = groundTexture();
+  land = createLand(ground);
+  scene.add(land.group);
+  light();
+  sea.material.map = ground.clone();
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -286,6 +309,7 @@ onBeforeUnmount(() => {
     o.material?.dispose();
     if (o.isInstancedMesh) o.dispose();
   });
+  land?.dispose();
   renderer?.dispose();
 });
 </script>
