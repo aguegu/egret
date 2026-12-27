@@ -3,7 +3,8 @@
 Fly over real cities by tilting an I2C sensor on a Dart. Built one small
 version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
 Dart over Bluetooth; 0.2.0 the plane flown by gyro and
-accelerometer, the menu, the timing meter. A static single-page app, no
+accelerometer, the menu, the timing meter; 0.3.0 the
+flight, its instruments, a sea with islands. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on

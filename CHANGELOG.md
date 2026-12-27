@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.3.0 (not released)
+## 0.3.0 (2026-12-27)
 
 - **It flies**: bank to turn, nose up to climb, nose down to dive; all of it
   at 30 degrees, nothing under 1.2, as in Schematik Skyflight. At a cruise of

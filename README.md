@@ -1,8 +1,9 @@
 # Meshmass Egret
 
 One day: fly over real cities by tilting a sensor in your hand. For now, a
-plane in the sky that **moves with an MPU-6050 on a Dart**, over Bluetooth,
-in the browser.
+plane over a sea with islands, **flown by an MPU-6050 on a Dart**, over
+Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to
+dive. Made for kids: it can't crash or turn over.
 
 Connect the Dart. The first time, match the white plane in six poses, and the
 page works out how far off the sensor reads; it's kept for the next time. It
