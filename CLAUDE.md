@@ -1,4 +1,4 @@
-# Egret
+# Meshmass Egret
 
 Fly over real cities by tilting an I2C sensor on a Dart. Built one small
 version at a time: 0.1.0 is only the calibration page, for an MPU-6050 (or
@@ -24,6 +24,8 @@ before.
 
 ## Rules
 
+- **The name is Meshmass Egret** in titles and on the page; "Egret" for short
+  in the text, `egret` for the repo and the package.
 - **JavaScript only, no TypeScript**: `.js`, `.mjs` and `.vue` with plain
   `<script setup>`.
 - **The lint rules are games.i2c.ninja's**, but for one: Egret is on

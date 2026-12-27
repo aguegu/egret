@@ -1,4 +1,4 @@
-# Egret
+# Meshmass Egret
 
 One day: fly over real cities by tilting a sensor in your hand. For now, its
 first piece: a page that **calibrates an MPU-6050 on a Dart**, over

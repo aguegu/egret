@@ -124,7 +124,7 @@ const round = 'rounded-full bg-slate-900/70 p-1 text-white';
 
     <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
       <img src="/favicon.svg" alt="" class="h-8 w-8">
-      <span class="text-xl font-black tracking-wide text-slate-950 dark:text-white">Egret</span>
+      <span class="flex flex-col leading-none text-slate-950 dark:text-white"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
       <span class="flex-1" />
       <button v-if="running" type="button" class="rounded-full bg-slate-900/70 px-3 py-1.5 text-xs tabular-nums hover:bg-slate-900" title="Disconnect" aria-label="Disconnect the Dart" @click="disconnect">
         Dart-{{ sensor.dart.slice(-4) }}<template v-if="rate"> · {{ rate }}/s</template> ✕

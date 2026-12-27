@@ -32,6 +32,7 @@ try {
   const done = page.getByRole('heading', { name: 'All set!' });
 
   await page.goto(url);
+  check(await page.title() === 'Meshmass Egret', 'its name in the title');
   await shot('start');
   await connect();
   for (const [i, name] of ['Level', 'Upside down', 'Nose up', 'Nose down', 'Left wing up', 'Right wing up'].entries()) {

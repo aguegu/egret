@@ -4,6 +4,7 @@ Newest first.
 
 ## 0.1.0 (2026-12-27)
 
+- **Meshmass Egret** is its name.
 - **The calibration, as a game**, for an MPU-6050 (or MPU-6500) on a Dart
   over Bluetooth: your plane moves with the sensor; match the white one in six
   poses, each recorded by itself after a second still. It gives the
