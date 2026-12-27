@@ -18,6 +18,10 @@ Newest first.
   calibrated before), the plane gliding to the middle of the page.
 - **Calibrating in space**: a still floor grid instead of the sky and the
   clouds, to tell the camera's angle by; the sky comes back when it's done.
+- **Calibrated once**: a known sensor is flown straight away, and the start
+  says so; a new one can *Skip for now*, and isn't asked again (*Calibrate* in
+  the menu). The dev server and the preview keep to one port, 5180: on
+  another, the browser wouldn't find what it kept.
 - **A menu at the left** (☰): the sensor's numbers, *Calibrate again*,
   *Disconnect*, the switches for sound, night and the timing meter, and the
   credits. The header keeps only the name and the Dart.

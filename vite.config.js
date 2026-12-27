@@ -29,6 +29,12 @@ const perfLogPlugin = {
   configurePreviewServer: (server) => { server.middlewares.use(perfLog); },
 };
 
+// one port, the dev server's and the preview's: a browser keeps the
+// calibrations by the page's address, so another port would lose them
+const PORT = 5180;
+
 export default defineConfig({
+  server: { port: PORT, strictPort: true },
+  preview: { port: PORT, strictPort: true },
   plugins: [vue(), tailwindcss(), perfLogPlugin],
 });

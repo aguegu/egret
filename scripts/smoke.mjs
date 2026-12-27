@@ -94,6 +94,8 @@ try {
   await page.waitForTimeout(500);
   await shot('numbers');
   await page.reload();
+  check(await soon(page.getByRole('heading', { name: 'Ready to fly' })), 'the start says no calibration is needed');
+  await shot('known');
   await connect();
   check(await soon(card, 'hidden'), 'kept over a reload: no card, straight to the sky');
   await flip('Night');
@@ -115,6 +117,13 @@ try {
   await page.setViewportSize(PHONE);
   await page.getByRole('button', { name: 'Forget them' }).click();
   check(await soon(page.getByRole('heading', { name: 'Level' })), 'forgotten when asked: the poses again');
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  check(await soon(card, 'hidden'), 'the calibration can be skipped');
+  await page.reload();
+  await connect();
+  check(await soon(card, 'hidden'), 'and isn\'t asked for again');
+  await pick('Calibrate');
+  check(await soon(page.getByRole('heading', { name: 'Level' })), 'until it\'s wanted');
   await pick('Disconnect');
   check(await soon(page.getByRole('button', { name: 'Connect your Dart' })), 'disconnected from the menu');
   // the timing meter: shown, reading, and tracked by the server

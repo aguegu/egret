@@ -20,6 +20,10 @@ const write = (all) => {
 };
 const keyOf = ({ dart, chip, address }) => `Dart:${dart}|${chip}|${address}`;
 
+// flown without calibrating: the readings as they are
+export const AS_IT_IS = { accelOffsetG: [0, 0, 0], accelScale: [1, 1, 1], gyroOffsetDps: [0, 0, 0], skipped: true };
+
+export const anyKept = () => Object.keys(read()).length > 0;
 export const calibrationFor = (sensor) => read()[keyOf(sensor)] ?? null;
 
 // false when the browser won't keep it

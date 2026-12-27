@@ -12,7 +12,7 @@ import { canConnect } from './lib/dart.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { createRun, POSITIONS } from './lib/positions.js';
 import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
-import { calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
+import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
 import { useTheme } from './lib/theme.js';
 import { useMpu } from './lib/useMpu.js';
 
@@ -69,6 +69,7 @@ const { state, failure, sensor, rate, lost, connect, disconnect } = useMpu((t, a
   live.value = { accel, gyro };
 });
 const running = computed(() => state.value === 'running');
+const known = computed(() => !running.value && anyKept()); // calibrated, or skipped, before
 const calibrating = computed(() => running.value && !values.value);
 watch(running, (on) => { if (!on) up = null; });
 
@@ -100,14 +101,20 @@ function redo() {
   again.value = true;
   opened.value = false;
 }
+function skip() {
+  notKept.value = !saveCalibration(sensor.value, AS_IT_IS);
+  saved.value = calibrationFor(sensor.value) ?? AS_IT_IS;
+}
 function forget() {
   forgetCalibration(sensor.value);
   saved.value = null;
+  opened.value = false;
   start();
 }
 
 const actions = computed(() => [
-  ...(running.value && values.value ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }, { name: 'Calibrate again', run: redo }] : []),
+  ...(running.value && values.value && !values.value.skipped ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
+  ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
   ...(running.value ? [{ name: 'Disconnect', run: disconnect }] : []),
 ]);
 const switches = computed(() => [
@@ -167,8 +174,8 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
         <p v-if="lost" class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" role="alert"><b>The sensor stopped answering.</b> Check its connector.</p>
 
         <template v-if="!running">
-          <h1 class="text-3xl font-black tracking-tight">Pre-flight check</h1>
-          <p>Match six poses with the sensor in your hand, and your plane will fly level.</p>
+          <h1 class="text-3xl font-black tracking-tight">{{ known ? 'Ready to fly' : 'Pre-flight check' }}</h1>
+          <p>{{ known ? 'Connect your Dart, and tilt it. No calibration this time.' : 'Match six poses with the sensor in your hand, and your plane will fly level.' }}</p>
           <button v-if="canConnect" type="button" class="rounded-full bg-amber-300 px-6 py-3 text-lg font-bold text-slate-950 hover:bg-amber-200 disabled:opacity-70" :disabled="state === 'connecting'" @click="begin">
             {{ state === 'connecting' ? 'Connecting…' : 'Connect your Dart' }}
           </button>
@@ -210,9 +217,10 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
           <h1 class="text-4xl font-black tracking-tight">{{ step.target?.name }}</h1>
           <p class="text-sm text-slate-200">{{ step.target?.hint }}</p>
           <p class="text-lg font-semibold" :class="{ 'text-amber-300': step.status === 'still' }" aria-live="polite">{{ SAY[step.status] }}</p>
-          <div v-if="step.done || again" class="flex flex-wrap justify-center gap-2">
+          <div class="flex flex-wrap justify-center gap-2">
             <button v-if="step.done" type="button" :class="button" @click="start">Start over</button>
             <button v-if="again" type="button" :class="button" @click="again = false">Keep the old one</button>
+            <button v-else type="button" :class="button" @click="skip">Skip for now</button>
           </div>
         </template>
       </main>
