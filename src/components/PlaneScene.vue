@@ -32,8 +32,10 @@ const SPIN = 24; // the propeller, rad/s
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
-const CLOUDS = 60, CLOUDS_M = 900, CLOUD_LOW = 130, CLOUD_HIGH = 560; // m: a square round the plane; heights
-const CLOUD_NEAR = 45, CLOUD_FADE = 60; // m: gone before the plane gets to it, grown in at the edge
+const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, CLOUD_HIGH = 950; // m: a square round the plane; heights
+// m from the eye: a cloud comes out of the haze and never pops up; only its
+// parts this near thin out, as mist does, for the plane to be seen inside it
+const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
 const CHANGE = 6; // 1/s: sky to space and back
@@ -55,21 +57,36 @@ sun.position.set(-1, 3, 2);
 const body = new THREE.Group(); // the plane, popped and rolled
 scene.add(sun, sky, body);
 
-// a cloud: a few puffs in one mesh
-const puff = new THREE.IcosahedronGeometry(1, 1);
-const cloudColour = new THREE.MeshLambertMaterial({ flatShading: true });
-const clouds = Array.from({ length: CLOUDS }, () => {
-  const cloud = new THREE.InstancedMesh(puff, cloudColour, 5), m = new THREE.Matrix4();
-  for (let i = 0; i < 5; i++) {
-    const s = 0.7 + Math.random() * 0.8;
-    m.makeScale(s * 1.4, s * 0.7, s).setPosition((i - 2) * 1.1, Math.random() * 0.4, (Math.random() - 0.5) * 1.4);
-    cloud.setMatrixAt(i, m);
-  }
-  cloud.frustumCulled = false;
-  cloud.userData = { x: Math.random() * CLOUDS_M, y: CLOUD_LOW + Math.random() * (CLOUD_HIGH - CLOUD_LOW), z: Math.random() * CLOUDS_M, size: 7 + Math.random() * 12 };
-  scene.add(cloud);
-  return cloud;
+// the clouds, a few puffs each, all in one mesh; they stay where they are
+const cloudColour = new THREE.MeshLambertMaterial({ flatShading: true, transparent: true });
+cloudColour.onBeforeCompile = (shader) => {
+  shader.vertexShader = `varying float away;\n${shader.vertexShader}`.replace('#include <fog_vertex>', '#include <fog_vertex>\naway = length(mvPosition.xyz);');
+  shader.fragmentShader = `varying float away;\n${shader.fragmentShader}`.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+    gl_FragColor.a *= smoothstep(${MIST_FROM.toFixed(1)}, ${MIST_TO.toFixed(1)}, away) * (1.0 - smoothstep(${HAZED_FROM.toFixed(1)}, ${HAZED_TO.toFixed(1)}, away));
+    if (gl_FragColor.a < 0.01) discard;`);
+};
+const clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), cloudColour, CLOUDS * PUFFS);
+clouds.frustumCulled = false;
+const cloudsAt = Array.from({ length: CLOUDS }, (_, c) => {
+  const size = 28 + Math.random() * 45, along = Math.random() * Math.PI, m = new THREE.Matrix4();
+  const puffs = Array.from({ length: PUFFS }, (__, k) => {
+    const middle = 1 - Math.abs(k - (PUFFS - 1) / 2) / PUFFS, s = size * middle * (0.8 + Math.random() * 0.5); // bigger in the middle
+    const out = (k - (PUFFS - 1) / 2) * size * 0.75, side = (Math.random() - 0.5) * size;
+    clouds.setMatrixAt(c * PUFFS + k, m.makeScale(s * 1.25, s * 0.6, s));
+    return [Math.cos(along) * out - Math.sin(along) * side, s * 0.3, Math.sin(along) * out + Math.cos(along) * side];
+  });
+  return { x: Math.random() * CLOUDS_M, y: CLOUD_LOW + Math.random() * (CLOUD_HIGH - CLOUD_LOW), z: Math.random() * CLOUDS_M, puffs };
 });
+// their depth first: thinned out, only the outside shows, not the puffs within
+const cloudDepth = cloudColour.clone();
+cloudDepth.onBeforeCompile = cloudColour.onBeforeCompile;
+cloudDepth.colorWrite = false;
+const cloudShells = new THREE.InstancedMesh(clouds.geometry, cloudDepth, CLOUDS * PUFFS);
+cloudShells.instanceMatrix = clouds.instanceMatrix;
+cloudShells.frustumCulled = false;
+clouds.renderOrder = 2;
+cloudShells.renderOrder = 1;
+scene.add(cloudShells, clouds);
 // the sea, and the sky round it all: the haze at the horizon, blue above
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * FAR, 2 * FAR).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true }));
 sea.renderOrder = -2;
@@ -190,12 +207,21 @@ function draw(now) {
   sea.material.opacity = dome.material.uniforms.opacity.value = 1 - inSpace;
   sea.position.y = -flight.altitude;
   sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
-  for (const c of clouds) {
-    c.visible = outside;
-    const { x, y, z, size } = c.userData;
-    c.position.set(around(x - flight.x), y - flight.altitude, around(z - flight.z));
-    const flat = Math.hypot(c.position.x, c.position.z), edge = (CLOUDS_M / 2 - flat) / CLOUD_FADE, near = (c.position.length() - CLOUD_NEAR) / CLOUD_FADE;
-    c.scale.setScalar(Math.max(1e-3, size * (1 - inSpace) * Math.min(1, edge, near)));
+  clouds.visible = cloudShells.visible = outside;
+  cloudColour.opacity = cloudDepth.opacity = 1 - inSpace;
+  if (outside) {
+    const to = clouds.instanceMatrix.array;
+    let at = 12; // a matrix's x, y and z
+    for (const { x, y, z, puffs } of cloudsAt) {
+      const cx = around(x - flight.x), cy = y - flight.altitude, cz = around(z - flight.z);
+      for (const [px, py, pz] of puffs) {
+        to[at] = cx + px;
+        to[at + 1] = cy + py;
+        to[at + 2] = cz + pz;
+        at += 16;
+      }
+    }
+    clouds.instanceMatrix.needsUpdate = true;
   }
   const spark = (now - popped) / 1000 / SPARK_S;
   sparks.visible = spark < 1 && !calm;

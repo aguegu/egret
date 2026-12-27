@@ -13,8 +13,9 @@ Newest first.
   itself at 40 m and at 1000 m.
 - **Instruments**: an attitude indicator with the heading (i2c.ninja's),
   speed and altitude.
-- **A world to fly over**: a sea with islands, clouds that stay where they
-  are, a horizon; the camera follows behind.
+- **A world to fly over**: a sea with islands, a horizon, and clouds that stay
+  where they are: they come out of the haze far off, and thin out like mist
+  only where the plane flies through. The camera follows behind.
 
 ## 0.2.0 (2026-12-27)
 
