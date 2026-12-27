@@ -11,6 +11,7 @@ import { develop } from '../lib/photo.js';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
 import { createLand, groundTexture } from '../lib/ground.js';
+import { seaTexture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
 
 const props = defineProps({
@@ -19,6 +20,7 @@ const props = defineProps({
   hold: { type: Number, default: 0 }, // 0-1
   covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
   dark: { type: Boolean, required: true },
+  hills: { type: Boolean, required: true }, // or the flat islands
   space: { type: Boolean, required: true }, // the grid, not the clouds
 });
 
@@ -34,7 +36,7 @@ const SPIN = 24; // the propeller, rad/s
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
-const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 330, CLOUD_HIGH = 950; // m: a square round the plane; heights
+const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, OVER_HILLS = 330, CLOUD_HIGH = 950; // m: a square round the plane; heights
 // m from the eye: a cloud comes out of the haze and never pops up; only its
 // parts this near thin out, as mist does, for the plane to be seen inside it
 const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
@@ -77,7 +79,7 @@ const cloudsAt = Array.from({ length: CLOUDS }, () => {
     const out = (k - (PUFFS - 1) / 2) * size * 0.75, side = (Math.random() - 0.5) * size;
     return m.clone().makeScale(s * 1.25, s * 0.6, s).setPosition(Math.cos(along) * out - Math.sin(along) * side, s * 0.3, Math.sin(along) * out + Math.cos(along) * side).elements;
   });
-  return { x: Math.random() * CLOUDS_M, y: CLOUD_LOW + Math.random() * (CLOUD_HIGH - CLOUD_LOW), z: Math.random() * CLOUDS_M, puffs };
+  return { x: Math.random() * CLOUDS_M, up: Math.random(), z: Math.random() * CLOUDS_M, puffs };
 });
 // their depth first: thinned out, only the outside shows, not the puffs within
 const cloudDepth = cloudColour.clone();
@@ -216,16 +218,16 @@ function draw(now) {
   sea.visible = dome.visible = outside;
   dome.material.uniforms.opacity.value = 1 - inSpace;
   sea.position.y = -flight.altitude;
-  land.group.visible = outside;
+  if (land) land.group.visible = outside && props.hills;
   // see-through only while changing: solid, the nearest is drawn first and hides the rest
   const fading = inSpace > 0.01;
-  for (const m of [sea.material, land.material]) {
+  for (const m of [sea.material, ...(land ? [land.material] : [])]) {
     if (m.transparent !== fading) m.needsUpdate = true;
     m.transparent = fading;
     m.opacity = 1 - inSpace;
   }
-  land.group.position.y = -flight.altitude;
-  if (outside) land.moveTo(flight.x, flight.z);
+  if (land) land.group.position.y = -flight.altitude;
+  if (outside && props.hills) land.moveTo(flight.x, flight.z);
   sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
   clouds.visible = cloudShells.visible = outside;
   cloudColour.opacity = cloudDepth.opacity = 1 - inSpace;
@@ -233,9 +235,10 @@ function draw(now) {
     const to = clouds.instanceMatrix.array;
     // only those that can be seen: not in the haze, nor beside or behind the eye
     const ax = Math.cos(behind), az = Math.sin(behind);
+    const low = props.hills ? OVER_HILLS : CLOUD_LOW;
     let at = 0;
-    for (const { x, y, z, puffs } of cloudsAt) {
-      const cx = around(x - flight.x), cy = y - flight.altitude, cz = around(z - flight.z);
+    for (const { x, up: part, z, puffs } of cloudsAt) {
+      const cx = around(x - flight.x), cy = low + part * (CLOUD_HIGH - low) - flight.altitude, cz = around(z - flight.z);
       const far = Math.hypot(cx, cy, cz);
       if (far > HAZED_TO || (cx * ax + cz * az < far * CLOUD_AHEAD - CLOUD_ROOM && inSpace < 0.01)) continue;
       for (const puff of puffs) {
@@ -277,6 +280,24 @@ function light() {
 }
 watch(() => props.dark, light, { immediate: true });
 
+// the flat islands or the hills, each made when first wanted
+const grounds = {};
+function lay() {
+  const kind = props.hills ? 'hills' : 'flat';
+  if (props.hills && !land) {
+    const ground = groundTexture();
+    land = createLand(ground);
+    scene.add(land.group);
+    light();
+    grounds.hills = ground.clone();
+  }
+  grounds.flat ??= props.hills ? undefined : seaTexture();
+  sea.material.map = grounds[kind];
+  sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
+  sea.material.needsUpdate = true;
+}
+watch(() => props.hills, () => { if (renderer) lay(); });
+
 onMounted(async () => {
   try {
     model = await loadPlane();
@@ -285,13 +306,7 @@ onMounted(async () => {
   } catch {
     return; // no 3D here: the words still say what to do
   }
-  const ground = groundTexture();
-  land = createLand(ground);
-  scene.add(land.group);
-  light();
-  sea.material.map = ground.clone();
-  sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
-  sea.material.needsUpdate = true;
+  lay();
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   body.add(model.plane);
   scene.add(model.ghost);
@@ -309,6 +324,7 @@ onBeforeUnmount(() => {
     o.material?.dispose();
     if (o.isInstancedMesh) o.dispose();
   });
+  for (const map of Object.values(grounds)) map?.dispose();
   land?.dispose();
   renderer?.dispose();
 });

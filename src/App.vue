@@ -14,6 +14,7 @@ import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { fly, takeOff } from './lib/flight.js';
+import { hillsOn, setHills } from './lib/hills.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
@@ -56,7 +57,7 @@ const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45
 // flight; the sensor gone, it waits where it is
 function aim(now) {
   const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
-  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, groundAt);
+  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, hillsOn.value ? groundAt : undefined);
   flownAt = now;
   if (flying.value) {
     instruments.value.show(flight);
@@ -101,6 +102,7 @@ const calibrating = computed(() => running.value && !values.value);
 watch(running, () => { attitude.restart(); });
 const flying = computed(() => running.value && !!values.value);
 watch(flying, (on) => { if (on) flight = takeOff(); });
+watch(hillsOn, () => { flight = takeOff(); }); // another land: from its start, over the sea
 
 function cheer() {
   cheering.value = true;
@@ -161,6 +163,7 @@ const sensorLine = computed(() => (running.value ? `Dart-${sensor.value.dart.sli
 const switches = computed(() => [
   { name: 'Sound', on: soundOn.value, flip: toggleSound },
   { name: 'Night', on: dark.value, flip: toggle },
+  { name: 'Hills', on: hillsOn.value, flip: () => setHills(!hillsOn.value) },
   { name: 'Timing meter', on: meterOn.value, flip: () => setMeter(!meterOn.value) },
 ]);
 
@@ -195,7 +198,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
   <div class="fixed inset-0 overflow-hidden bg-linear-to-b from-sky-500 to-sky-200 text-white dark:from-slate-950 dark:to-sky-950">
     <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
-      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark"
+      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :hills="hillsOn"
       :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
     />
 
@@ -215,7 +218,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
 
     <FlightInstruments v-show="flying && !panelShown" ref="instruments" class="instruments absolute" />
 
-    <MiniMap v-show="flying" ref="map" class="map absolute" />
+    <MiniMap :hills="hillsOn" v-show="flying" ref="map" class="map absolute" />
 
     <div v-if="flash" :key="flash" class="flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />
 

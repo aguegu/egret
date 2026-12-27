@@ -72,12 +72,14 @@ async function open(seed) {
   const map = page.getByLabel(/^Map:/);
   const mapNow = () => map.locator('canvas').evaluate((c) => {
     const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const colours = new Set();
     let sea = 0, sum = 0;
     for (let i = 0; i < px.length; i += 4) {
       if (px[i + 2] > px[i]) sea++;
+      colours.add(px[i] * 65536 + px[i + 1] * 256 + px[i + 2]);
       sum = (sum * 31 + px[i]) % 1000003;
     }
-    return { side: c.width, sea: sea / (px.length / 4), sum };
+    return { side: c.width, sea: sea / (px.length / 4), sum, colours: colours.size };
   });
 
   const pose = (n) => page.evaluate((detail) => { dispatchEvent(new CustomEvent('fake-pose', { detail })); }, n);
@@ -169,7 +171,7 @@ async function calibrateAndFly() {
 }
 
 async function partAndMeter() {
-  const { page, errors, connect, shot, card, menu, pick, flip, soon, altitude } = await open(SEED);
+  const { page, errors, connect, shot, card, menu, pick, flip, soon, altitude, mapNow } = await open(SEED);
   await page.goto(url);
   await connect();
   check(await soon(card, 'hidden'), 'calibrated before: straight to the sky');
@@ -219,6 +221,13 @@ async function partAndMeter() {
     }), `${name}: the scene fills the page, the panel at its left`);
   }
   await page.setViewportSize(PHONE);
+  // the hills: off until they're wanted, then kept
+  const flat = await mapNow();
+  await flip('Hills');
+  await page.waitForTimeout(1500);
+  const hilly = await mapNow();
+  check(hilly.colours > 3 * flat.colours, `the hills switched on, shaded on the map: ${flat.colours} colours, then ${hilly.colours}`);
+  await shot('hills');
   // the timing meter: shown, reading, and tracked by the server
   await page.goto(`${url}&perf`);
   await connect();
@@ -234,6 +243,9 @@ async function partAndMeter() {
   const bad = await page.evaluate(() => fetch('/__perf', { method: 'POST', body: '{nonsense' }).then((r) => r.status));
   check(bad === 400, 'a broken report is refused, the server carries on');
   errors.splice(0, errors.length, ...errors.filter((e) => !/status of 400/.test(e))); // the one just made
+  await menu.click();
+  check(await page.getByRole('switch', { name: 'Hills' }).getAttribute('aria-checked') === 'true', 'the hills kept over a reload');
+  await page.keyboard.press('Escape');
   await flip('Timing meter');
   check(await meter.isHidden(), 'the menu switches the meter off');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);

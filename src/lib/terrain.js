@@ -1,4 +1,4 @@
-// The land, for now: a sea with islands, made up here, the same each time:
+// The hills, when they're switched on: islands made up here, the same each time:
 // hills, plateaus with steep sides, valleys. One square of it repeats without
 // a seam. Plain numbers, no drawing: the world, the map and the flight share it.
 export const TILE_M = 6000;

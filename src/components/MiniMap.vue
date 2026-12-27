@@ -1,11 +1,14 @@
 <script setup>
 // A mini GPS map: what's below, from above, the plane in the middle and the
 // way it flies up; N on the rim. show(f) each frame (lib/flight.js's f).
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { turnMap } from '../lib/map.js';
 import { pieceOf } from '../lib/photo.js';
 import { groundPicture } from '../lib/ground.js';
+import { seaPicture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
+
+const props = defineProps({ hills: { type: Boolean, required: true } });
 
 const ACROSS_M = 3200; // the map's width: some 35 s of flight ahead
 const SIDE = 512; // px: the picture made this small once, not every frame
@@ -15,15 +18,17 @@ const PLANE = 'M0-10c1 0 1.6 1.4 1.6 3.4V-3L11 .5v2.7L1.6 1.6V6L4.4 8v2L0 9l-4.4
 const root = ref(null), canvas = ref(null), north = ref(null);
 let heading = 0;
 let ground = null, g = null;
-onMounted(() => {
+function draw() {
   const small = document.createElement('canvas');
   small.width = small.height = SIDE;
   const s = small.getContext('2d');
   s.imageSmoothingQuality = 'high';
-  s.drawImage(groundPicture(), 0, 0, SIDE, SIDE);
+  s.drawImage(props.hills ? groundPicture() : seaPicture(), 0, 0, SIDE, SIDE);
   g = canvas.value.getContext('2d', { alpha: false });
   ground = g.createPattern(small, 'repeat');
-});
+}
+onMounted(draw);
+watch(() => props.hills, draw);
 
 defineExpose({
   // for a photo, in the page's px
