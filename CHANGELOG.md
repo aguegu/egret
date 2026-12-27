@@ -13,3 +13,5 @@ Newest first.
 - A sensor that stops answering is waited for; a Dart that disconnects is
   said.
 - `?fake`: a made-up Dart, for trying the page without hardware.
+- Dependencies current as of 2026-12-27, `@stylistic/eslint-plugin` 6
+  included (`list-style` in place of `object-curly-spacing`).

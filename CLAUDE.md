@@ -24,8 +24,9 @@ before.
 
 - **JavaScript only, no TypeScript**: `.js`, `.mjs` and `.vue` with plain
   `<script setup>`.
-- **The lint rules are games.i2c.ninja's**: `eslint.config.js` is kept the
-  same as there; a rule changes in both or in neither.
+- **The lint rules are games.i2c.ninja's**, but for one: Egret is on
+  `@stylistic/eslint-plugin` 6, where `list-style` replaces
+  `object-curly-spacing`. The same again once games.i2c.ninja moves to 6.
 - **The Dart is the first-class citizen**, over Bluetooth, on phones and
   tablets too.
 - Every change: `npm run lint`, `npm test`, `npm run build`,
@@ -36,5 +37,5 @@ before.
 - Note each change in `CHANGELOG.md`; the version in `package.json`.
 - Work on `next`; a release fast-forwards `main`. Releases only on the
   owner's go.
-- Dependencies: `npx npm-check-updates`; `@stylistic/eslint-plugin` stays on
-  5 until games.i2c.ninja moves (6 deprecates a rule of the shared config).
+- Dependencies kept current: `npx npm-check-updates` (atiic, from GitHub, by
+  its tags).
