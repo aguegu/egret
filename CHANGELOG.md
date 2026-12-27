@@ -4,11 +4,13 @@ Newest first.
 
 ## 0.3.0 (not released)
 
-- **It flies**: bank to turn, nose up to climb, nose down to dive, as steeply
-  as the sensor's held; all of it at 30 degrees, nothing under 1.2, as in
-  Schematik Skyflight. At a cruise of 162 km/h, from 300 m up, between 40 and
-  1000 m. The heading is the flight's, so turning the sensor flat no longer
-  turns the plane, and *Nose forward* is gone.
+- **It flies**: bank to turn, nose up to climb, nose down to dive; all of it
+  at 30 degrees, nothing under 1.2, as in Schematik Skyflight. At a cruise of
+  162 km/h, from 300 m up. The heading is the flight's, so turning the sensor
+  flat no longer turns the plane, and *Nose forward* is gone.
+- **Safe for kids**: no crash, no stall, no turning over. The plane leans with
+  the sensor, never past 40 degrees of bank or 25 of nose, and levels off by
+  itself at 40 m and at 1000 m.
 - **Instruments**: an attitude indicator with the heading (i2c.ninja's),
   speed and altitude.
 - **A world to fly over**: a sea with islands, clouds that stay where they

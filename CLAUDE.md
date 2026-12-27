@@ -36,6 +36,9 @@ before.
 
 ## Rules
 
+- **Kid-friendly, not a hard simulation.** The plane flies in a safe glass
+  box: no crash, on terrain or anything else, no stall, no turning over, no
+  wild manoeuvre, whatever the hand does. Limits are eased into, never a jolt.
 - **The name is Meshmass Egret** in titles and on the page; "Egret" for short
   in the text, `egret` for the repo and the package.
 - **JavaScript only, no TypeScript**: `.js`, `.mjs` and `.vue` with plain

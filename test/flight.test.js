@@ -32,10 +32,34 @@ test('nose up climbs, nose down dives, never out of its heights', () => {
   assert.ok(low.altitude >= LOWEST && low.altitude < LOWEST + 1);
 });
 
-test('the attitude is the sensor\'s own; on its back it flies straight', () => {
-  const f = held(right(75), 0.1);
-  assert.ok(Math.abs(f.roll - 75 * RAD) < 1e-9);
-  assert.ok(Math.abs(held([0, 0, -1], 5).heading) < 1e-9);
+test('it leans as the sensor does, but never far, and never turns over', () => {
+  assert.ok(Math.abs(held(right(15), 1).roll - 15 * RAD) < 1e-6 && Math.abs(held(nose(10), 1).pitch - 10 * RAD) < 1e-6);
+  let was = 0;
+  for (let deg = 5; deg <= 90; deg += 5) {
+    const { roll } = held(right(deg), 2);
+    assert.ok(roll > was && roll < 40 * RAD, `${deg}`);
+    was = roll;
+  }
+  assert.ok(Math.abs(held([0, 0, -1], 5).roll) < 1e-9);
+});
+
+test('thrown about for minutes, it stays in its box and moves gently', () => {
+  const f = takeOff();
+  let was = { ...f };
+  for (let i = 0; i < 20000; i++) {
+    if (i % 7 === 0) f.up = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5];
+    const n = Math.hypot(...f.up);
+    fly(f, f.up.map((v) => v / n), 1 / 60);
+    assert.ok(Math.abs(f.roll) < 40 * RAD && Math.abs(f.pitch) < 25 * RAD);
+    assert.ok(f.altitude >= LOWEST && f.altitude <= HIGHEST);
+    assert.ok(Math.abs(f.roll - was.roll) <= 150 * RAD / 60 + 1e-9);
+    was = { ...f };
+  }
+});
+
+test('at the lowest and the highest the nose comes level by itself', () => {
+  assert.ok(Math.abs(held(nose(-60), 200).pitch) < 1 * RAD);
+  assert.ok(Math.abs(held(nose(60), 200).pitch) < 1 * RAD);
 });
 
 test('a long pause isn\'t flown through at once', () => {
