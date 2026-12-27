@@ -1,11 +1,12 @@
 // A Dart over Bluetooth, as an I2C bus: picked in the browser's chooser and
 // opened. (From i2c.ninja's lib/dongle.js, the Bluetooth part.)
 import Dart, { BLE_REQUEST } from 'atiic/adapters/dart';
+import { ownHost } from './host.js';
 
 export const hasBluetooth = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
 
 // ?fake: no hardware (lib/fakeDart.js); never on a live site
-const isFake = () => new URLSearchParams(location.search).has('fake') && /^(localhost|127\.|10\.|192\.168\.|\[::1\])/.test(location.hostname);
+const isFake = () => new URLSearchParams(location.search).has('fake') && ownHost;
 export const canConnect = hasBluetooth || (typeof location !== 'undefined' && isFake());
 
 const failure = (title, detail, e) => Object.assign(new Error(e.message), { title, detail });

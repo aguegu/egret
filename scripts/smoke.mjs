@@ -5,6 +5,9 @@
 //
 //   npm run build && npm run smoke
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { preview } from 'vite';
 import { chromium } from 'playwright-core';
 import { GYRO, OFFSET, SCALE } from '../src/lib/fakeDart.js';
@@ -14,6 +17,8 @@ const SHOTS = process.env.SHOTS ?? '/tmp';
 const PHONE = { width: 390, height: 844 };
 const WIDE = [['desktop', { width: 1280, height: 720 }], ['phone-sideways', { width: 740, height: 360 }]];
 
+const kept = mkdtempSync(join(tmpdir(), 'egret-smoke-'));
+process.env.PERF_LOG = join(kept, 'perf.log'); // vite.config.js reads it
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: false }, logLevel: 'silent' });
 const url = `${server.resolvedUrls.local[0]}?fake`;
 const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -70,9 +75,24 @@ try {
   await page.setViewportSize(PHONE);
   await page.getByRole('button', { name: 'Forget it' }).click();
   check(await done.isHidden(), 'forgotten when asked');
+  // the timing meter: shown, reading, and tracked by the server
+  await page.goto(`${url}&perf`);
+  await connect();
+  const meter = page.getByLabel('Timing meter', { exact: true });
+  check(await meter.getByText(/readings [1-9]/).waitFor({ timeout: 10000 }).then(() => true, () => false), 'the timing meter counts frames and readings');
+  await page.waitForTimeout(2500);
+  await shot('meter');
+  const lines = readFileSync(process.env.PERF_LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  check(lines.some((l) => l.fps > 0 && l.readings > 0 && l.version && l.page), `its numbers reach the server: ${lines.length} reports`);
+  const bad = await page.evaluate(() => fetch('/__perf', { method: 'POST', body: '{nonsense' }).then((r) => r.status));
+  check(bad === 400, 'a broken report is refused, the server carries on');
+  errors.splice(0, errors.length, ...errors.filter((e) => !/status of 400/.test(e))); // the one just made
+  await page.getByRole('button', { name: 'Close the timing meter' }).click();
+  check(await meter.isHidden(), 'the meter closes');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));
+  rmSync(kept, { recursive: true });
 }
 process.exit(failed ? 1 : 0);

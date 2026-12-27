@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 0.2.0 (not released)
+
+- **The timing meter**, from i2c.ninja: frames a second and their times,
+  dropped frames, readings a second and the longest gap between two, a strip
+  of the last frames. On with `?perf` (`?perf=0` off) or *timing meter* on the
+  start panel, for the tab.
+- **Its numbers tracked**: served by our own dev or preview server, the page
+  posts them back every two seconds, with what made each slow frame slow; a
+  JSON line each in `/tmp/egret-perf.log` (`PERF_LOG` for elsewhere). Nothing
+  is sent from a public site.
+- **The licence**: PolyForm Noncommercial 1.0.0, as i2c.ninja; the plane
+  model stays CC BY.
+
 ## 0.1.0 (2026-12-27)
 
 - **Meshmass Egret** is its name.

@@ -5,6 +5,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { Mpu6050, Mpu6500 } from 'atiic';
 import { openDart } from './dart.js';
+import { noteReading } from './perf.js';
 
 const DRIVERS = [Mpu6050, Mpu6500];
 const SCL_HZ = 400000;
@@ -53,6 +54,7 @@ export function useMpu(onReading) {
       const now = performance.now();
       if (m) {
         reads++;
+        noteReading(now);
         onReading(now, xyz(m.accelerometers), xyz(m.gyroscopes));
       }
       if (now - from >= RATE_EVERY_MS) {

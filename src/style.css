@@ -33,7 +33,18 @@
   max-height: 62%;
   translate: -50% 0;
 }
+/* the timing meter: under the header; on a low, wide screen at the right */
+.meter {
+  top: 4rem;
+  left: 0.75rem;
+}
 @media (max-height: 500px) and (orientation: landscape) {
+  .meter {
+    top: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: auto;
+  }
   .panel {
     top: 3.75rem;
     left: 0.75rem;

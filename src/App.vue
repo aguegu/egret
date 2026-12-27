@@ -3,10 +3,12 @@
 // positions, keep the values for that sensor. The scene is the whole page;
 // the words are in a panel at the bottom (at the left of a low, wide screen).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
 import ThemeButton from './components/ThemeButton.vue';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
+import { meterOn, setMeter } from './lib/perf.js';
 import { createRun, POSITIONS } from './lib/positions.js';
 import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
 import { calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
@@ -137,6 +139,8 @@ const round = 'rounded-full bg-slate-900/70 p-1 text-white';
       <span :class="round"><ThemeButton :dark="dark" @toggle="toggle" /></span>
     </header>
 
+    <PerfMeter v-if="meterOn" />
+
     <main ref="panel" class="panel absolute flex flex-col items-center gap-3 overflow-y-auto rounded-3xl bg-slate-900/80 p-5 text-center shadow-xl">
       <p v-if="failure" class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" role="alert"><b>{{ failure.title }}.</b> {{ failure.detail }}</p>
       <p v-if="lost" class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" role="alert"><b>The sensor stopped answering.</b> Check its connector.</p>
@@ -153,6 +157,7 @@ const round = 'rounded-full bg-slate-900/70 p-1 text-white';
         <footer class="text-xs text-slate-300">
           {{ version }} · <a href="https://poly.pizza/m/8VysVKMXN2J" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza
           · drivers: <a href="https://github.com/aguegu/atiic" class="underline">atiic</a>
+          · <button type="button" class="underline" :aria-pressed="meterOn" @click="setMeter(!meterOn)">timing meter</button>
         </footer>
       </template>
 

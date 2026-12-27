@@ -1,8 +1,8 @@
 # Meshmass Egret
 
 Fly over real cities by tilting an I2C sensor on a Dart. Built one small
-version at a time: 0.1.0 is only the calibration page, for an MPU-6050 (or
-MPU-6500) on a Dart over Bluetooth. A static single-page app, no server.
+version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
+Dart over Bluetooth; 0.2.0 adds the timing meter. A static single-page app, no server.
 Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on
@@ -20,6 +20,9 @@ before.
   kept in the browser, one set a sensor.
 - `src/lib/dart.js`: a Dart over Bluetooth; `useMpu.js`: the sensor read;
   `fakeDart.js`: `?fake`, a Dart that turns through the positions by itself.
+- `src/components/PerfMeter.vue`, `src/lib/perf.js`: the timing meter
+  (`?perf`, i2c.ninja's); `vite.config.js` keeps what it reports
+  (`/tmp/egret-perf.log`). `src/lib/host.js`: our own servers.
 - `scripts/smoke.mjs`: the headless browser check.
 
 ## Rules
@@ -40,6 +43,8 @@ before.
   answer to each thing done. Numbers are there for who opens them.
 - Nothing from others without a licence that allows it; credits in
   `CREDITS.md`.
+- The licence: the code PolyForm Noncommercial 1.0.0; city files, when they
+  come, ODbL 1.0 (their map data's own).
 - Note each change in `CHANGELOG.md`; the version in `package.json`.
 - Work on `next`; a release fast-forwards `main`. Releases only on the
   owner's go.

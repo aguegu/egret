@@ -19,5 +19,15 @@ npm run build      # dist/
 npm run smoke      # dist/ in headless Chromium (CHROMIUM=/path/to/chrome)
 ```
 
+`?perf` shows the timing meter: frames, readings and the gaps between them.
+While it's on, the page also reports to the server it came from; read it there
+with `tail -f /tmp/egret-perf.log`.
+
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
-Credits: [CREDITS.md](CREDITS.md). The code's licence is not chosen yet.
+Credits: [CREDITS.md](CREDITS.md).
+
+## Licence
+
+The code: [PolyForm Noncommercial 1.0.0](LICENSE), as i2c.ninja. Free for any
+noncommercial use; for commercial use, write to <support@meshmass.com>. The
+plane model is Poly by Google's, CC BY.
