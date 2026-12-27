@@ -1,4 +1,5 @@
-// A photo of the flight: the scene's picture with the name in a corner,
+// A photo of the flight: the scene's picture, the instruments and the map over
+// it where they are on the page, and the name in a corner,
 // shared from a phone or tablet, saved as a file elsewhere.
 const SPACE = '#020617'; // behind the scene, calibrating: App.vue's bg-slate-950
 const NAME = 'Meshmass Egret';
@@ -6,8 +7,24 @@ const NAME = 'Meshmass Egret';
 const two = (n) => String(n).padStart(2, '0');
 export const nameAt = (d) => `egret-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.png`;
 
-// canvas: just drawn, its picture still there. Copied at once; a PNG to come
-export function develop(canvas) {
+// a piece of the page as an SVG, for the photo: el, where it is; inner, in the
+// view box's units
+export const pieceOf = (el, [x, y, w, h], inner) => ({
+  box: el.getBoundingClientRect(),
+  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w * 4}" height="${h * 4}" color="white" font-family="system-ui, sans-serif">${inner}</svg>`,
+});
+
+async function paste(g, scale, { box, svg }) {
+  if (!box.width) return; // hidden
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  g.drawImage(img, box.x * scale, box.y * scale, box.width * scale, box.height * scale);
+}
+
+// canvas: the scene over the whole page, just drawn, its picture still there:
+// copied at once; a PNG to come
+export async function develop(canvas, pieces = []) {
   const copy = document.createElement('canvas');
   copy.width = canvas.width;
   copy.height = canvas.height;
@@ -15,6 +32,7 @@ export function develop(canvas) {
   g.fillStyle = SPACE;
   g.fillRect(0, 0, copy.width, copy.height);
   g.drawImage(canvas, 0, 0);
+  for (const piece of pieces) await paste(g, canvas.width / canvas.clientWidth, piece);
   g.font = `800 ${size}px system-ui, sans-serif`;
   g.textAlign = 'right';
   g.shadowColor = 'rgb(2 6 23 / 0.6)';

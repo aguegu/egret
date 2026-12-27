@@ -109,16 +109,19 @@ try {
   await page.getByRole('button', { name: 'Take a photo' }).click();
   const saved = await saving;
   await saved.saveAs(`${SHOTS}/egret-photo.png`);
+  await shot('beside'); // to compare the photo with
   const picture = await page.evaluate(async (data) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), c = document.querySelector('canvas');
     const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
     g.drawImage(img, 0, 0);
     const px = g.getImageData(0, 0, img.width, img.height).data;
-    let orange = 0;
+    // the ground of the attitude indicator, brown as nothing else is; the map's rim
+    let orange = 0, brown = 0;
+    for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 155) < 4 && Math.abs(px[i + 1] - 107) < 4 && Math.abs(px[i + 2] - 61) < 4) brown++;
     for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 1] < 130 && px[i + 2] < 60) orange++;
-    return { whole: img.width === c.width && img.height === c.height, orange };
+    return { whole: img.width === c.width && img.height === c.height, orange, brown };
   }, readFileSync(`${SHOTS}/egret-photo.png`).toString('base64'));
-  check(/^egret-[\d-]+\.png$/.test(saved.suggestedFilename()) && picture.whole && picture.orange > 200, `a photo saved, the plane in it: ${saved.suggestedFilename()}`);
+  check(/^egret-[\d-]+\.png$/.test(saved.suggestedFilename()) && picture.whole && picture.orange > 200 && picture.brown > 1000, `a photo saved, the plane and the instruments in it: ${saved.suggestedFilename()}`);
   await menu.click();
   await page.waitForTimeout(500);
   await shot('menu');

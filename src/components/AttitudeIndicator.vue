@@ -14,7 +14,8 @@
 // at 0; the pointer turning with the horizon reads the roll against it.
 // Lanes on the ground, as a road ahead in perspective: lines meeting at the
 // horizon straight ahead, banking and pitching with it.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { pieceOf } from '../lib/photo.js';
 
 const props = defineProps({
   roll: { type: Number, default: 0 }, // degrees, right side down +
@@ -59,10 +60,25 @@ const tape = computed(() => {
 });
 const rollMark = computed(() => ({ transform: `rotate(${-props.roll}deg)` }));
 const LAYER = 'absolute inset-0 will-change-transform';
+
+// for a photo: the layers as they are now, in one
+const root = ref(null);
+defineExpose({
+  piece() {
+    const [ground, ...rest] = [...root.value.querySelectorAll('svg')].map((l) => l.innerHTML);
+    const scale = rest.pop(), pointer = rest.pop(), ladder = rest.pop(), [hdg = ''] = rest;
+    const held = `rotate(${-props.roll}) translate(0 ${props.pitch * PX_PER_DEG})`;
+    const along = -((((props.heading ?? 0) + 180) % 360 + 360) % 360 - 180) * HDG_PX_PER_DEG;
+    return pieceOf(root.value, [-R, -R, SIZE, SIZE], `<clipPath id="face"><circle r="${FACE}"/></clipPath><clipPath id="window"><circle r="${LADDER_WINDOW}"/></clipPath>
+      <circle r="${R}" fill="#0f172a" fill-opacity="0.7"/>
+      <g clip-path="url(#face)"><g transform="${held}">${ground}<g transform="translate(${along} 0)">${hdg}</g></g>
+      <g clip-path="url(#window)"><g transform="${held}">${ladder}</g></g><g transform="rotate(${-props.roll})">${pointer}</g></g>${scale}`);
+  },
+});
 </script>
 
 <template>
-  <div class="relative" role="img" :aria-label="`Attitude: roll ${roll.toFixed(0)} degrees, pitch ${pitch.toFixed(0)} degrees${heading === null ? '' : `, heading ${(((heading % 360) + 360) % 360).toFixed(0)} degrees`}`">
+  <div ref="root" class="relative" role="img" :aria-label="`Attitude: roll ${roll.toFixed(0)} degrees, pitch ${pitch.toFixed(0)} degrees${heading === null ? '' : `, heading ${(((heading % 360) + 360) % 360).toFixed(0)} degrees`}`">
     <!-- the face, round: its moving layers clipped to it -->
     <div class="absolute overflow-hidden rounded-full" :style="{ inset: `${((R - FACE) / SIZE) * 100}%` }">
       <div class="absolute" :style="{ inset: `${-((R - FACE) / (2 * FACE)) * 100}%` }">

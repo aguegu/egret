@@ -153,11 +153,11 @@ function celebrate(all) {
   if (all && !calm) rolled = popped;
 }
 // drawn again, as the browser doesn't keep a frame's picture: a PNG to come,
-// or null with no 3D
-function photo() {
+// or null with no 3D; pieces: lib/photo.js's, put over it
+function photo(pieces) {
   if (!renderer) return null;
   renderer.render(scene, camera);
-  return develop(canvas.value);
+  return develop(canvas.value, pieces);
 }
 defineExpose({ celebrate, photo });
 

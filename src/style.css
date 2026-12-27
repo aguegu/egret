@@ -44,9 +44,9 @@
   width: clamp(7rem, 24vh, 11rem);
   aspect-ratio: 1;
 }
-/* the mini map: at the right, under the header */
+/* the mini map: in the top right corner */
 .map {
-  top: 4rem;
+  top: max(0.75rem, env(safe-area-inset-top));
   right: max(0.75rem, env(safe-area-inset-right));
   width: 6.75rem;
   pointer-events: none;
