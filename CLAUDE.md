@@ -33,6 +33,10 @@ data into one file a city. A sister of games.i2c.ninja, on the same drivers
 
 ## Rules
 
+- **JavaScript only, no TypeScript**: `.js`, `.mjs` and `.vue` with plain
+  `<script setup>`.
+- **The lint rules are games.i2c.ninja's**: `eslint.config.js` is kept the
+  same as there; a rule changes in both or in neither.
 - **The Dart is the first-class citizen**: designed for a Dart over
   Bluetooth first, phones and tablets included; bridges and keys work too.
 - The flight reads the tilt through `control.read()` only.
