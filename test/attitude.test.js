@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Quaternion, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { Attitude } from '../src/lib/attitude.js';
 import { motion } from '../src/lib/fakeDart.js';
 import { turned } from '../src/lib/fusion.js';
-import { toModel } from '../src/lib/pose.js';
 
 const RAD = Math.PI / 180, STEP = 30; // ms, a Dart's
 // the sensor turned at rate(t s) deg/s from level, read every STEP; seen(t, attitude, true up) each ms
@@ -20,15 +19,6 @@ function fly(seconds, rate, { offset = [0, 0, 0], push = () => [0, 0, 0], stall 
   return a;
 }
 const between = (v, w) => new Vector3(...v).angleTo(new Vector3(...w)) / RAD;
-const nose = (a, ms) => new Vector3(1, 0, 0).applyQuaternion(a.pose(ms));
-
-test('the pose has the sensor\'s up pointing up, whichever way it\'s held', () => {
-  for (const up of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0.5, -0.3, 0.8]]) {
-    const a = new Attitude();
-    a.feed(0, up, [0, 0, 0]);
-    assert.ok(toModel(up).normalize().applyQuaternion(a.pose(0)).angleTo(new Vector3(0, 1, 0)) < 1e-6, `${up}`);
-  }
-});
 
 test('it keeps up with the hand, between readings and through a stall of 0.12 s', () => {
   let worst = 0;
@@ -50,14 +40,6 @@ test('a push of half a g for a fifth of a second barely tilts it', () => {
 test('a gyro a little off doesn\'t tilt it', () => {
   const a = fly(60, () => [0, 0, 0], { offset: [1.2, -0.7, 0] });
   assert.ok(between(a.up(60000), [0, 0, 1]) < 0.3);
-});
-
-test('turned flat to the left, the nose goes left; forward brings it back', () => {
-  const a = fly(1, () => [0, 0, 90], { seen: (ms, at) => { if (ms === 0) at.pose(0); } });
-  assert.ok(nose(a, 1000).angleTo(new Vector3(0, 0, -1)) / RAD < 3);
-  a.forward();
-  assert.ok(nose(a, 1000).angleTo(new Vector3(1, 0, 0)) < 1e-6);
-  assert.ok(a.pose(1000) instanceof Quaternion);
 });
 
 test('silent for long, it starts again from gravity', () => {

@@ -1,18 +1,19 @@
 <script setup>
 // The scene over the whole page: the plane in the air, moving with the
-// sensor; a white ghost in the position to match. Clouds go by; calibrating,
-// there's only a still floor grid in space, to tell the camera's angle by
-// (App.vue has what's behind: the sky, or space). The plane
-// sits in the middle of what the panel leaves free, a ring round it filling
+// sensor. Flying, it stays in the middle and the world goes by: a sea with
+// islands, clouds, the sky. Calibrating, there's a white ghost in the position
+// to match, over a still floor grid in space, to tell the camera's angle by
+// (space itself is App.vue's). The plane sits in the middle of what the panel leaves free, a ring round it filling
 // as a position is recorded.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { loadPlane } from '../lib/plane.js';
-import { poseFrom, poseOf } from '../lib/pose.js';
+import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
+import { paintSea, TILE_M } from '../lib/sea.js';
 
 const props = defineProps({
   ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
-  aim: { type: Function, required: true }, // (now ms) the plane's pose, or only which way is up ([x y z], the sensor's axes), or null; asked each frame
+  aim: { type: Function, required: true }, // (now ms) { up: the way up in the sensor's axes, flight: lib/flight.js's }; asked each frame
   hold: { type: Number, default: 0 }, // 0-1
   covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
   dark: { type: Boolean, required: true },
@@ -20,14 +21,19 @@ const props = defineProps({
 });
 
 THREE.ColorManagement.enabled = false; // the colours are the screen's, used as they are
-const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // behind it, to its right
+const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // calibrating: behind it, to its right
+const CHASE = new THREE.Vector3(-7, 1.7, 0); // flying: behind it, the horizon in view
+const CHASE_REACH = 4.4; // flying: more of the world round it
+const CHASE_TURN = 3; // 1/s: the camera coming round behind it
+const FAR = 9000, HAZE_FROM = 500, HAZE_TO = 5500; // m
 const REACH = 2.5; // the plane's, whichever way it's turned, and some room
-const FLY = 30, MATCH = 12, IDLE = 5, GHOST_TURN = 5; // 1/s: how fast it goes to its pose
+const FLY = 30, MATCH = 12, GHOST_TURN = 5; // 1/s: how fast it goes to its pose
 const SPIN = 24; // the propeller, rad/s
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
-const CLOUDS = 26, CLOUD_FROM = 55, CLOUD_TO = -30, CLOUD_SPEED = 5; // m, m/s
+const CLOUDS = 60, CLOUDS_M = 900, CLOUD_LOW = 130, CLOUD_HIGH = 560; // m: a square round the plane; heights
+const CLOUD_NEAR = 45, CLOUD_FADE = 60; // m: gone before the plane gets to it, grown in at the edge
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
 const CHANGE = 6; // 1/s: sky to space and back
@@ -41,7 +47,7 @@ const ring = computed(() => {
   return { left: `calc(${left}px + (100% - ${left}px) / 2)`, top: `calc(${top}px + (100% - ${top + bottom}px) / 2)`, size: `min(100% - ${left}px, 100vh - ${top + bottom}px)` };
 });
 
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.5, 200);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, FAR);
 camera.position.copy(EYE);
 camera.lookAt(0, 0, 0);
 const sun = new THREE.DirectionalLight('#fff3dc', 1.6), sky = new THREE.AmbientLight('#dfeaf5', 1.3);
@@ -60,11 +66,24 @@ const clouds = Array.from({ length: CLOUDS }, () => {
     cloud.setMatrixAt(i, m);
   }
   cloud.frustumCulled = false;
-  cloud.position.set(CLOUD_TO + Math.random() * (CLOUD_FROM - CLOUD_TO), -7 - Math.random() * 12, -32 + Math.random() * 50);
-  cloud.userData.size = 0.7 + Math.random() * 1.3;
+  cloud.userData = { x: Math.random() * CLOUDS_M, y: CLOUD_LOW + Math.random() * (CLOUD_HIGH - CLOUD_LOW), z: Math.random() * CLOUDS_M, size: 7 + Math.random() * 12 };
   scene.add(cloud);
   return cloud;
 });
+// the sea, and the sky round it all: the haze at the horizon, blue above
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(2 * FAR, 2 * FAR).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true }));
+sea.renderOrder = -2;
+const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR * 0.9, 24, 16), new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.BackSide,
+  uniforms: { haze: { value: new THREE.Color() }, top: { value: new THREE.Color() }, opacity: { value: 1 } },
+  vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 haze, top; uniform float opacity; varying vec3 way; void main() { gl_FragColor = vec4(mix(haze, top, smoothstep(0.0, 0.4, normalize(way).y)), opacity); }',
+}));
+dome.renderOrder = -3;
+scene.add(sea, dome);
+scene.fog = new THREE.Fog('#ffffff', HAZE_FROM, HAZE_TO);
 // the floor: a line every metre, a brighter one every five, gone far away.
 // Drawn on one surface: WebGL's own lines are a pixel thin
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -104,6 +123,8 @@ scene.add(sparks);
 
 let renderer = null, model = null, frame = 0, last = 0, gone = false;
 let inSpace = props.space ? 1 : 0; // eased
+let behind = 0; // rad: the heading the camera's behind, eased
+const eye = new THREE.Vector3(), YAW = new THREE.Vector3(0, 1, 0);
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -115,6 +136,8 @@ function celebrate(all) {
 }
 defineExpose({ celebrate });
 
+// within half the clouds' square either way
+const around = (v) => v - CLOUDS_M * Math.round(v / CLOUDS_M);
 const toward = (rate, dt) => 1 - Math.exp(-rate * dt);
 function resize() {
   const { clientWidth: w, clientHeight: h } = canvas.value;
@@ -131,8 +154,11 @@ function place(dt) {
   const { top, left, bottom } = cover;
   const free = Math.max(1, Math.min(w - left, h - top - bottom));
   camera.aspect = w / h;
-  camera.position.copy(EYE).setLength((REACH * h) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * free));
+  const reach = CHASE_REACH + (REACH - CHASE_REACH) * inSpace;
+  eye.copy(CHASE).applyAxisAngle(YAW, -behind).lerp(EYE, inSpace);
+  camera.position.copy(eye).setLength((reach * h) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * free));
   floor.material.uniforms.near.value = camera.position.length() + REACH;
+  camera.lookAt(0, 0, 0);
   camera.setViewOffset(w, h, -left / 2, (bottom - top) / 2, w, h);
 }
 
@@ -143,13 +169,11 @@ function draw(now) {
   wanted.copy(poseOf(props.ghost ?? LEVEL, EYE));
   model.ghost.quaternion.slerp(wanted, toward(GHOST_TURN, dt));
 
-  const { pose, up } = props.aim(now) ?? {};
-  if (pose) wanted.copy(pose);
-  else if (up) wanted.copy(poseFrom(up, wanted)); // the heading the ghost's
-  else if (!calm) { // nobody at the stick: a gentle sway
-    wanted.copy(poseFrom([Math.sin(t * 0.7) * 0.08, Math.sin(t * 0.9) * 0.14, 1], wanted));
-  }
-  attitude.slerp(wanted, toward(pose ? FLY : up ? MATCH : IDLE, dt));
+  const { up, flight } = props.aim(now);
+  wanted.copy(props.space ? poseFrom(up, wanted) : poseFlying(flight)); // matching, the heading the ghost's
+  attitude.slerp(wanted, toward(props.space ? MATCH : FLY, dt));
+  const round = (props.space ? 0 : flight.heading) - behind;
+  behind += Math.atan2(Math.sin(round), Math.cos(round)) * toward(CHASE_TURN, dt);
   const roll = Math.min(1, (now - rolled) / 1000 / ROLL_S), pop = Math.min(1, (now - popped) / 1000 / POP_S);
   body.quaternion.copy(attitude);
   if (roll < 1) body.rotateX(2 * Math.PI * (1 - Math.cos(Math.PI * roll)) / 2);
@@ -161,12 +185,17 @@ function draw(now) {
   inSpace += ((props.space ? 1 : 0) - inSpace) * (calm ? 1 : toward(CHANGE, dt));
   floor.visible = inSpace > 0.01;
   floor.material.uniforms.opacity.value = inSpace;
+  const outside = inSpace < 0.99;
+  sea.visible = dome.visible = outside;
+  sea.material.opacity = dome.material.uniforms.opacity.value = 1 - inSpace;
+  sea.position.y = -flight.altitude;
+  sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
   for (const c of clouds) {
-    c.visible = inSpace < 0.99;
-    if (!calm) c.position.x -= CLOUD_SPEED * dt;
-    if (c.position.x < CLOUD_TO) c.position.x = CLOUD_FROM;
-    // grown in far ahead, shrunk away behind
-    c.scale.setScalar(c.userData.size * (1 - inSpace) * Math.min(1, (CLOUD_FROM - c.position.x) / 12, (c.position.x - CLOUD_TO) / 6));
+    c.visible = outside;
+    const { x, y, z, size } = c.userData;
+    c.position.set(around(x - flight.x), y - flight.altitude, around(z - flight.z));
+    const flat = Math.hypot(c.position.x, c.position.z), edge = (CLOUDS_M / 2 - flat) / CLOUD_FADE, near = (c.position.length() - CLOUD_NEAR) / CLOUD_FADE;
+    c.scale.setScalar(Math.max(1e-3, size * (1 - inSpace) * Math.min(1, edge, near)));
   }
   const spark = (now - popped) / 1000 / SPARK_S;
   sparks.visible = spark < 1 && !calm;
@@ -187,6 +216,11 @@ function light() {
   cloudColour.color.set(props.dark ? '#3d5573' : '#ffffff');
   cloudColour.emissive.set(props.dark ? '#16273d' : '#7c96a8');
   sky.intensity = props.dark ? 1 : 1.3;
+  sea.material.color.set(props.dark ? '#2b3f63' : '#ffffff');
+  const { haze, top } = dome.material.uniforms;
+  haze.value.set(props.dark ? '#22395a' : '#cfe9f7');
+  top.value.set(props.dark ? '#030818' : '#1d9bea');
+  scene.fog.color.copy(haze.value);
 }
 watch(() => props.dark, light, { immediate: true });
 
@@ -198,6 +232,9 @@ onMounted(async () => {
   } catch {
     return; // no 3D here: the words still say what to do
   }
+  sea.material.map = paintSea();
+  sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
+  sea.material.needsUpdate = true;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   body.add(model.plane);
   scene.add(model.ghost);

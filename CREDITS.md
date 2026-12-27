@@ -8,5 +8,10 @@
 - The attitude, `src/lib/fusion.js`: from i2c.ninja too; the filter is Robert
   Mahony, Tarek Hamel and Jean-Michel Pflimlin's
   ([2008](https://doi.org/10.1109/TAC.2008.923738)).
+- The attitude indicator, `src/components/AttitudeIndicator.vue`: from
+  i2c.ninja.
+- How the plane answers the hand follows
+  [Schematik Skyflight](https://github.com/sparklabhqx/schematik-skyflight);
+  the code is this project's own.
 - The drivers: [atiic](https://github.com/aguegu/atiic).
 - The icon is this project's own.

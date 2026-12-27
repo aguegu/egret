@@ -33,6 +33,17 @@
   max-height: 62%;
   translate: -50% 0;
 }
+/* the instruments: at the bottom, in the middle */
+.instruments {
+  right: 0;
+  bottom: max(2rem, env(safe-area-inset-bottom));
+  left: 0;
+  pointer-events: none;
+}
+.instruments .dial {
+  width: clamp(7rem, 24vh, 11rem);
+  aspect-ratio: 1;
+}
 /* the menu: the page's whole left side, sliding in */
 .menu {
   width: min(19rem, 85vw);

@@ -72,6 +72,7 @@ try {
     await page.waitForTimeout(700); // the plane turned
     await shot(`pose-${i + 1}`);
     if (i === 0) {
+      check(await page.getByLabel('Instruments').isHidden(), 'no instruments while calibrating');
       const lit = await gridSeen();
       check(await inSpace() && lit > 0.02 && lit < 0.7, `calibrating in space, over a grid: ${(lit * 100).toFixed(0)}% of it lines`);
     }
@@ -83,11 +84,14 @@ try {
   await page.waitForTimeout(1200); // the plane glided to the middle
   await shot('flying');
   check(!await inSpace(), 'flying in the sky');
+  const dials = page.getByLabel('Instruments'), altitude = async () => Number((await dials.innerText()).match(/Altitude\s+(\d+)/)?.[1]);
+  const first = await altitude();
+  check(await dials.isVisible() && /Speed\s+162\s+km\/h/.test(await dials.innerText()) && Math.abs(first - 300) < 60, `the instruments: 162 km/h, ${first} m`);
+  check(await page.waitForFunction((a) => Math.abs(Number(document.querySelector('.instruments').innerText.match(/Altitude\s+(\d+)/)[1]) - a) > 5, first, { timeout: 15000 }).then(() => true, () => false), 'nose up or down, the altitude changes');
   await menu.click();
   await page.waitForTimeout(500);
   await shot('menu');
   await page.keyboard.press('Escape');
-  await pick('Nose forward');
   await pick(NUMBERS);
   const rows = await page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => Number(td.textContent.replace('−', '-')))));
   const near = (a, b, by) => Math.abs(a - b) <= by;
@@ -112,6 +116,9 @@ try {
   await page.setViewportSize(WIDE[0][1]);
   await page.waitForTimeout(500);
   await shot('gone-wide');
+  const stood = await altitude();
+  await page.waitForTimeout(500);
+  check(await altitude() === stood, 'the sensor gone, the flight waits');
   await page.setViewportSize(PHONE);
   await part();
   check(await soon(warning, 'hidden') && await soon(page.getByText(/· [1-9]\d*\/s/)), 'the sensor back: the frame goes, readings again');

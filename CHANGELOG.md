@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 0.3.0 (not released)
+
+- **It flies**: bank to turn, nose up to climb, nose down to dive, as steeply
+  as the sensor's held; all of it at 30 degrees, nothing under 1.2, as in
+  Schematik Skyflight. At a cruise of 162 km/h, from 300 m up, between 40 and
+  1000 m. The heading is the flight's, so turning the sensor flat no longer
+  turns the plane, and *Nose forward* is gone.
+- **Instruments**: an attitude indicator with the heading (i2c.ninja's),
+  speed and altitude.
+- **A world to fly over**: a sea with islands, clouds that stay where they
+  are, a horizon; the camera follows behind.
+
 ## 0.2.0 (2026-12-27)
 
 - **The timing meter**, from i2c.ninja: frames a second and their times,

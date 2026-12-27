@@ -3,7 +3,7 @@
 // accelerometer at rest is the way up in the sensor's axes. Neither tells the
 // heading, so that's chosen: for a position, the plane's top towards the
 // eye; for a reading, the heading nearest the position asked for.
-import { Quaternion, Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 
 const UP = new Vector3(0, 1, 0);
 const ASKEW = 0.6; // rad off face-on, so it reads as solid
@@ -24,3 +24,6 @@ export function poseFrom(accel, q) {
   const up = toModel(accel).normalize().applyQuaternion(q);
   return new Quaternion().setFromUnitVectors(up, UP).multiply(q);
 }
+
+// flying: heading (turning right +), pitch (nose up +), roll (right side down +), rad
+export const poseFlying = ({ heading, pitch, roll }) => new Quaternion().setFromEuler(new Euler(roll, -heading, pitch, 'YZX'));

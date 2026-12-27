@@ -4,6 +4,7 @@
 // the words are in a panel at its left (at the bottom of a tall screen), gone
 // once it's done. Everything else is in the menu.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import FlightInstruments from './components/FlightInstruments.vue';
 import GapFrame from './components/GapFrame.vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
@@ -11,6 +12,7 @@ import SideMenu from './components/SideMenu.vue';
 import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
+import { fly, takeOff } from './lib/flight.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { createRun, POSITIONS } from './lib/positions.js';
 import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
@@ -42,11 +44,19 @@ const live = ref(null);
 const scene = ref(null);
 const attitude = new Attitude();
 let fedWith = null; // the values its readings are corrected by
-// for the scene, each frame. The gyro's own offset not known, the heading
-// would wander: then only which way is up
+const instruments = ref(null);
+const LEVEL = [0, 0, 1], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let flight = takeOff(), flownAt = 0;
+// nobody at the stick: a gentle sway
+const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 1]);
+// for the scene, each frame: which way is up in the sensor's axes, and the
+// flight; the sensor gone, it waits where it is
 function aim(now) {
-  if (!running.value || !attitude.ready) return null;
-  return values.value && !values.value.skipped ? { pose: attitude.pose(now) } : { up: attitude.up(now) };
+  const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
+  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000);
+  flownAt = now;
+  if (flying.value) instruments.value.show(flight);
+  return { up, flight };
 }
 
 const level = (accel, v) => correct(accel, { offset: v.accelOffsetG, scale: v.accelScale });
@@ -83,6 +93,8 @@ const running = computed(() => state.value === 'running');
 const known = computed(() => !running.value && anyKept()); // calibrated, or skipped, before
 const calibrating = computed(() => running.value && !values.value);
 watch(running, () => { attitude.restart(); });
+const flying = computed(() => running.value && !!values.value);
+watch(flying, (on) => { if (on) flight = takeOff(); });
 
 function cheer() {
   cheering.value = true;
@@ -124,7 +136,7 @@ function forget() {
 }
 
 const actions = computed(() => [
-  ...(running.value && values.value && !values.value.skipped ? [{ name: 'Nose forward', run: () => { attitude.forward(); } }, { name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
+  ...(running.value && values.value && !values.value.skipped ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
   ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
   ...(running.value ? [{ name: 'Disconnect', run: disconnect }] : []),
 ]);
@@ -138,13 +150,14 @@ const switches = computed(() => [
 const header = ref(null), panel = ref(null);
 const covered = ref({ top: 0, left: 0, bottom: 0 });
 function measure() {
-  const p = panel.value.getBoundingClientRect(), side = innerWidth > innerHeight, shown = p.height > 0;
-  covered.value = { top: header.value.offsetHeight, left: shown && side ? p.right : 0, bottom: shown && !side ? innerHeight - p.top : 0 };
+  const p = panel.value.getBoundingClientRect(), side = innerWidth > innerHeight, shown = p.height > 0, dials = instruments.value.$el.getBoundingClientRect();
+  covered.value = { top: header.value.offsetHeight, left: shown && side ? p.right : 0, bottom: dials.height ? innerHeight - dials.top : shown && !side ? innerHeight - p.top : 0 };
 }
 const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
 onMounted(() => {
   measure();
   watcher?.observe(panel.value);
+  watcher?.observe(instruments.value.$el);
   addEventListener('resize', measure);
 });
 onBeforeUnmount(() => {
@@ -178,6 +191,8 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     </header>
 
     <PerfMeter v-if="meterOn" />
+
+    <FlightInstruments v-show="flying && !panelShown" ref="instruments" class="instruments absolute" />
 
     <p v-if="cheering" class="cheer pointer-events-none absolute text-center text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">All set!</p>
 

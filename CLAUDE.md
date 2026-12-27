@@ -15,6 +15,9 @@ before.
 - `src/App.vue`: the page. `src/components/PlaneScene.vue`: the
   scene over the whole page (the live plane; the white one to match
   over a grid in space, or clouds).
+- `src/lib/flight.js`: how it flies (cruise speed, altitude, turning);
+  `src/lib/sea.js`: what's below; `src/components/FlightInstruments.vue`.
+  Schematik Skyflight has no licence: its ideas, never its code.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
 - `src/components/GapFrame.vue`: the amber frame when the sensor's gone.
