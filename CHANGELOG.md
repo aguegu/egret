@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.4.0 (not released)
+## 0.4.0 (2026-12-27)
 
 - **A mini GPS map**: the islands from above, the plane in the middle, the way
   it flies up, north on the rim; 1.6 km each way.
