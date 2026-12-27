@@ -1,0 +1,40 @@
+# Egret
+
+Fly over real cities by tilting an I2C sensor on a Dart. Built one small
+version at a time: 0.1.0 is only the calibration page, for an MPU-6050 (or
+MPU-6500) on a Dart over Bluetooth. A static single-page app, no server.
+Vue, Tailwind, Vite, Three.js; drivers from atiic.
+
+The first draft of the whole game (Fuzhou, the city maker, the flight) is on
+the branch `dev`: take pieces from there as the owner asks for them, not
+before.
+
+## Where things are
+
+- `src/App.vue`: the page. `src/components/PlanePose.vue`: the plane showing
+  the position to copy (its nose is the sensor's X arrow, its left wing Y).
+- `src/lib/positions.js`: the six positions and a run through them;
+  `calibration.js`: the fit (i2c.ninja's, as it is); `store.js`: the values
+  kept in the browser, one set a sensor.
+- `src/lib/dart.js`: a Dart over Bluetooth; `useMpu.js`: the sensor read;
+  `fakeDart.js`: `?fake`, a Dart that turns through the positions by itself.
+- `scripts/smoke.mjs`: the headless browser check.
+
+## Rules
+
+- **JavaScript only, no TypeScript**: `.js`, `.mjs` and `.vue` with plain
+  `<script setup>`.
+- **The lint rules are games.i2c.ninja's**: `eslint.config.js` is kept the
+  same as there; a rule changes in both or in neither.
+- **The Dart is the first-class citizen**, over Bluetooth, on phones and
+  tablets too.
+- Every change: `npm run lint`, `npm test`, `npm run build`,
+  `npm run smoke` all pass, and the screenshots looked at.
+- Only what the version needs.
+- Nothing from others without a licence that allows it; credits in
+  `CREDITS.md`.
+- Note each change in `CHANGELOG.md`; the version in `package.json`.
+- Work on `next`; a release fast-forwards `main`. Releases only on the
+  owner's go.
+- Dependencies: `npx npm-check-updates`; `@stylistic/eslint-plugin` stays on
+  5 until games.i2c.ninja moves (6 deprecates a rule of the shared config).

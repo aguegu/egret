@@ -1,0 +1,32 @@
+{
+  "name": "egret",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Calibrate an MPU-6050 on a Dart, over Bluetooth, in the browser",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint",
+    "test": "node --test \"test/*.test.js\"",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "atiic": "github:aguegu/atiic#1.9.5",
+    "three": "0.188.0",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-vue": "6.1.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-vue": "10.14.0",
+    "globals": "17.15.1",
+    "playwright-core": "1.66.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.6"
+  }
+}
