@@ -2,8 +2,9 @@
 
 Fly over real cities by tilting an I2C sensor on a Dart. Built one small
 version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
-Dart over Bluetooth; 0.2.0 adds the timing meter. A static single-page app, no server.
-Vue, Tailwind, Vite, Three.js; drivers from atiic.
+Dart over Bluetooth; 0.2.0 the plane flown by gyro and
+accelerometer, the menu, the timing meter. A static single-page app, no
+server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on
 the branch `dev`: take pieces from there as the owner asks for them, not
@@ -12,9 +13,11 @@ before.
 ## Where things are
 
 - `src/App.vue`: the page. `src/components/PlaneScene.vue`: the
-  scene over the whole page (the live plane, the white one to match, clouds).
+  scene over the whole page (the live plane; the white one to match
+  over a grid in space, or clouds).
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
+- `src/components/GapFrame.vue`: the amber frame when the sensor's gone.
 - `src/components/SideMenu.vue`: the menu; what isn't flying goes there.
 - `src/lib/plane.js`: the model; `pose.js`: attitudes (the nose is the
   sensor's X arrow, the left wing Y); `sound.js`: the chimes.

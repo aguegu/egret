@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.2.0 (not released)
+## 0.2.0 (2026-12-27)
 
 - **The timing meter**, from i2c.ninja: frames a second and their times,
   dropped frames, readings a second and the longest gap between two, a strip
