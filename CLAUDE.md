@@ -23,7 +23,7 @@ before.
 - What's below, one picture for the world and `src/components/MiniMap.vue`:
   `src/lib/sea.js`, flat islands, the default look; or, switched on in the
   menu (`src/lib/hills.js`), `src/lib/terrain.js`: hills, plain numbers for the
-  flight too, drawn by `src/lib/ground.js`.
+  flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
 - `src/lib/photo.js`: the photo: the scene, and the instruments and the map

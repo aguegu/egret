@@ -6,7 +6,7 @@ Newest first.
 
 - **Hills**, a switch in the menu, off at first: plateaus with steep sides and
   valleys to fly through, up to 260 m; slopes shaded, in the world and on the
-  map. The same islands each time. Off, the flat islands as before.
+  map; woods, trees near the plane. The same islands each time. Off, the flat islands as before.
 - **Still no crash**: the plane sees a hill coming, the way it's turning, and
   rises over it in good time, 45 m clear, whatever the hand does.
 

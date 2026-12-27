@@ -2,11 +2,12 @@
 // shaded, for the world and the map; and its shape in blocks, fine near the
 // plane and simple far off.
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, RepeatWrapping } from 'three';
-import { land, SIDE, TILE_M } from './terrain.js';
+import { land, patches, rockiness, SIDE, smooth, TILE_M, woods } from './terrain.js';
 
 const PX = 1024;
 // m above the sea: its colour, blended from one to the next
-const COLOURS = [[-20, [30, 111, 168]], [-9, [40, 131, 184]], [-3, [92, 190, 204]], [-0.3, [150, 214, 214]], [0.2, [240, 226, 180]], [1.8, [232, 214, 160]], [3.5, [150, 194, 112]], [60, [112, 168, 92]], [110, [92, 146, 84]], [150, [150, 146, 112]], [190, [178, 168, 150]], [235, [236, 238, 240]]];
+const COLOURS = [[-20, [18, 98, 150]], [-9, [26, 126, 172]], [-3, [64, 178, 190]], [-0.3, [130, 210, 204]], [0.2, [238, 226, 184]], [0.9, [226, 214, 160]], [1.8, [104, 176, 84]], [60, [78, 156, 74]], [150, [70, 142, 78]], [260, [104, 164, 96]]];
+const FOREST = [30, 98, 56], ROCK = [128, 130, 122];
 const SUN = [-0.267, 0.802, 0.534]; // towards it: PlaneScene's sun
 const STEEPER = 1.5; // the shading's slopes, for the hills to stand out
 const DARK = 0.5, LIGHT = 1.3; // the shading's least and most
@@ -30,12 +31,18 @@ function paint() {
       let c = 1;
       while (c < COLOURS.length - 1 && COLOURS[c][0] < high) c++;
       const [low, from] = COLOURS[c - 1], [up, to] = COLOURS[c], t = Math.min(1, Math.max(0, (high - low) / (up - low)));
-      let lit = 1;
+      let lit = 1, wood = 0, rock = 0;
       if (high > 0) {
         const dx = (between(fx + 1, fy) - between(fx - 1, fy)) / (2 * cell) * STEEPER, dz = (between(fx, fy + 1) - between(fx, fy - 1)) / (2 * cell) * STEEPER;
         lit = Math.min(LIGHT, Math.max(DARK, (SUN[1] - dx * SUN[0] - dz * SUN[2]) / Math.hypot(1, dx, dz) / SUN[1]));
+        rock = rockiness(Math.hypot(dx, dz) / STEEPER);
+        wood = woods(x / PX, y / PX) * smooth(2, 5, high) * (1 - rock);
+        lit *= 1 + wood * (patches(x / PX, y / PX, Math.floor(PX / 2)) - 0.5) * 0.6;
       }
-      for (let n = 0; n < 3; n++) out[k + n] = (from[n] + (to[n] - from[n]) * t) * lit;
+      for (let n = 0; n < 3; n++) {
+        const bare = from[n] + (to[n] - from[n]) * t, grown = bare + (FOREST[n] - bare) * wood * 0.85;
+        out[k + n] = (grown + (ROCK[n] - grown) * rock * 0.8) * lit;
+      }
       out[k + 3] = 255;
     }
   }

@@ -9,7 +9,7 @@ const DEEPEST = -20; // m
 const STEP_M = 55; // from one plateau to the next
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const smooth = (from, to, v) => {
+export const smooth = (from, to, v) => {
   const t = clamp((v - from) / (to - from), 0, 1);
   return t * t * (3 - 2 * t);
 };
@@ -64,4 +64,31 @@ export function groundAt(x, z, h = land()) {
   const fx = (((0.5 + x / TILE_M) % 1) + 1) % 1 * SIDE, fz = (((0.5 + z / TILE_M) % 1) + 1) % 1 * SIDE;
   const i = Math.floor(fx) % SIDE, j = Math.floor(fz) % SIDE, u = fx % 1, w = fz % 1, i1 = (i + 1) % SIDE, j1 = (j + 1) % SIDE;
   return Math.max(0, mix(mix(h[j * SIDE + i], h[j * SIDE + i1], u), mix(h[j1 * SIDE + i], h[j1 * SIDE + i1], u), w));
+}
+
+// a number for a cell, 0-1, the same each time; n cells along the square
+export function cellOf(i, j, n) {
+  let a = Math.imul(((i % n) + n) % n, 374761393) + Math.imul(((j % n) + n) % n, 668265263) + n;
+  a = Math.imul(a ^ (a >>> 13), 1274126177);
+  return ((a ^ (a >>> 16)) >>> 0) / 4294967296;
+}
+// and smoothly between them, u and w 0-1 along the square
+export function patches(u, w, n) {
+  const i = Math.floor(u * n), j = Math.floor(w * n), fx = smooth(0, 1, u * n - i), fz = smooth(0, 1, w * n - j);
+  return mix(mix(cellOf(i, j, n), cellOf(i + 1, j, n), fx), mix(cellOf(i, j + 1, n), cellOf(i + 1, j + 1, n), fx), fz);
+}
+
+// the woods, 0-1: over most of the land, clearings between, their edges ragged
+export const woods = (u, w) => smooth(0.31, 0.38, patches(u, w, 14) * 0.7 + patches(u, w, 100) * 0.3);
+// bare rock, 0-1, by the slope: cliffs only
+export const rockiness = (slope) => smooth(1.9, 3.2, slope);
+
+// is there a tree at this place, and how tall: m, or 0
+export function treeAt(x, z, dice, h = land()) {
+  const ground = groundAt(x, z, h);
+  if (ground < 4) return 0;
+  const u = (((0.5 + x / TILE_M) % 1) + 1) % 1, w = (((0.5 + z / TILE_M) % 1) + 1) % 1;
+  if (woods(u, w) < 0.3 + dice * 0.6 && dice < 0.88) return 0; // in a clearing, one here and there
+  if (rockiness(Math.hypot(groundAt(x + 8, z, h) - ground, groundAt(x, z + 8, h) - ground) / 8) > 0.2) return 0;
+  return 15 + dice * 12;
 }

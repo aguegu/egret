@@ -11,6 +11,7 @@ import { develop } from '../lib/photo.js';
 import { loadPlane } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
 import { createLand, groundTexture } from '../lib/ground.js';
+import { createTrees } from '../lib/trees.js';
 import { seaTexture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
 
@@ -146,7 +147,7 @@ let renderer = null, model = null, frame = 0, last = 0, gone = false;
 let inSpace = props.space ? 1 : 0; // eased
 let behind = 0; // rad: the heading the camera's behind, eased
 const eye = new THREE.Vector3(), YAW = new THREE.Vector3(0, 1, 0);
-let land = null; // lib/ground.js's
+let land = null, trees = null; // lib/ground.js's, lib/trees.js's
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -227,7 +228,11 @@ function draw(now) {
     m.opacity = 1 - inSpace;
   }
   if (land) land.group.position.y = -flight.altitude;
-  if (outside && props.hills) land.moveTo(flight.x, flight.z);
+  if (outside && props.hills) {
+    land.moveTo(flight.x, flight.z);
+    trees.moveTo(flight.x, flight.z);
+    trees.mesh.visible = !fading;
+  }
   sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
   clouds.visible = cloudShells.visible = outside;
   cloudColour.opacity = cloudDepth.opacity = 1 - inSpace;
@@ -273,6 +278,7 @@ function light() {
   sky.intensity = props.dark ? 1 : 1.3;
   sea.material.color.set(props.dark ? '#2b3f63' : '#ffffff');
   land?.material.color.copy(sea.material.color);
+  trees?.mesh.material.color.copy(sea.material.color);
   const { haze, top } = dome.material.uniforms;
   haze.value.set(props.dark ? '#22395a' : '#cfe9f7');
   top.value.set(props.dark ? '#030818' : '#1d9bea');
@@ -287,6 +293,8 @@ function lay() {
   if (props.hills && !land) {
     const ground = groundTexture();
     land = createLand(ground);
+    trees = createTrees();
+    land.group.add(trees.mesh);
     scene.add(land.group);
     light();
     grounds.hills = ground.clone();
@@ -326,6 +334,7 @@ onBeforeUnmount(() => {
   });
   for (const map of Object.values(grounds)) map?.dispose();
   land?.dispose();
+  trees?.dispose();
   renderer?.dispose();
 });
 </script>
