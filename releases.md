@@ -1,5 +1,7 @@
 # Releases
 
+The changelog, newest first.
+
 ## 0.1.0 (not released)
 
 - **birdseye, the city maker**: `npm run fetch` and `npm run pack` turn
@@ -17,3 +19,5 @@
   full screen; a PWA with its cities offline.
 - **Checks**: lint, unit tests, and a headless browser smoke test; skills
   `add-a-city` and `check-egret`.
+- **Rules** (`CLAUDE.md`): JavaScript only, no TypeScript; the lint rules
+  kept the same as games.i2c.ninja's.

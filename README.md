@@ -30,6 +30,10 @@ A city is a few lines in `cities/`; the steps are in
 recorded height, so most are estimated from their size and neighbourhood.
 [CLAUDE.md](CLAUDE.md) maps the code.
 
+## Changelog
+
+What changed in each version, from the first: [releases.md](releases.md).
+
 ## Credits and licence
 
 Map data © OpenStreetMap contributors and others: [CREDITS.md](CREDITS.md).
