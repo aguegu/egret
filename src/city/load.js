@@ -10,5 +10,5 @@ export async function loadCity(slug) {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const city = readCity(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
   const top = createSkyline(city);
-  return { ...city, below: (x, z) => top(...toCity(x, z)) };
+  return { ...city, top, below: (x, z) => top(...toCity(x, z)) };
 }

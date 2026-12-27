@@ -2,7 +2,7 @@
 // A mini GPS map: what's below, from above, the plane in the middle and the
 // way it flies up; N on the rim. show(f) each frame (lib/flight.js's f).
 import { onMounted, ref, watch } from 'vue';
-import { turnMap } from '../lib/map.js';
+import { onMap, turnMap } from '../lib/map.js';
 import { pieceOf } from '../lib/photo.js';
 import { toCity } from '../city/load.js';
 import { cityPicture, OUTSIDE } from '../city/picture.js';
@@ -58,6 +58,19 @@ defineExpose({
     }
     g.fillStyle = ground;
     g.fillRect(-side / 2, -side / 2, side, side);
+    // the landmarks
+    const dot = side / 38;
+    g.lineWidth = dot / 2;
+    g.strokeStyle = '#0f172a';
+    g.fillStyle = '#fcd34d';
+    for (const p of props.city?.places ?? []) {
+      const spot = onMap(at, p, side / ACROSS_M, side / 2 - dot);
+      if (!spot) continue;
+      g.beginPath();
+      g.arc(...spot, dot, 0, 2 * Math.PI);
+      g.stroke();
+      g.fill();
+    }
     heading = f.heading;
     north.value.style.transform = `rotate(${-f.heading}rad)`;
   },

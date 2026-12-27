@@ -8,6 +8,9 @@ Newest first.
   heights estimated), the Min River, streets, hills and trees; its street map
   on the mini map. Picked in the menu, under where to fly: Islands (still the
   first), Hills or Fuzhou.
+- **Fuzhou's landmarks**, 11 of them: a sign over each, in Chinese and English,
+  in photos too, and a dot on the map.
+- Far houses melt into mist, the sky's own colour: no horizon over the city.
 - The plane is lifted over houses as over hills, and turns back by itself
   where the city ends in mist.
 - The map data's credits: on the page, in the menu, on photos.

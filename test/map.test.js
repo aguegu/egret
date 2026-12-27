@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { turnMap } from '../src/lib/map.js';
+import { onMap, turnMap } from '../src/lib/map.js';
 
 const TILE = 6000, SIDE = 512, SCALE = 0.05;
 // where a place dx, dz metres from the plane is on the map, px from its middle
@@ -25,4 +25,10 @@ test('far away the picture repeats: the same place, the same map', () => {
   // a whole number of pictures apart
   const k = (SCALE * TILE) / SIDE, dx = (b[4] - a[4]) / k, dy = (b[5] - a[5]) / k, s = Math.sin(1), c = Math.cos(1);
   for (const v of [-s * dx - c * dy, c * dx - s * dy]) assert.ok(Math.abs(v / SIDE - Math.round(v / SIDE)) < 1e-6);
+});
+
+test('a landmark\'s dot is where its picture is, and none past the rim', () => {
+  const f = { x: 700, z: -1200, heading: 2.2 };
+  near(onMap(f, { x: 1000, z: -800 }, SCALE, 80), seen(f, 300, 400));
+  assert.equal(onMap(f, { x: 700, z: 1200 }, SCALE, 80), null);
 });

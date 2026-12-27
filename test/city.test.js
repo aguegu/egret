@@ -28,6 +28,14 @@ test('Fuzhou\'s file: whole, credited', () => {
   assert.ok(city.credits.some((c) => c.includes('OpenStreetMap')));
 });
 
+test('every landmark named in both languages, and where the plane can go', () => {
+  assert.ok(city.places.length > 5);
+  for (const { name, local, x, z } of city.places) {
+    assert.ok(name && local);
+    assert.ok(Math.max(Math.abs(x), Math.abs(z)) < city.half - 1000, `${name} is past where it turns back`);
+  }
+});
+
 test('the scene\'s north and east are the city\'s', () => {
   assert.deepEqual(toCity(100, 0).map((v) => v + 0), [0, -100]); // north is -z in the city's
   assert.deepEqual(toCity(0, 100).map((v) => v + 0), [100, 0]);

@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as THREE from 'three';
 import { createCity } from '../city/draw.js';
+import { createLandmarks } from '../city/landmarks.js';
 import { toCity } from '../city/load.js';
 import { LOOKS } from '../city/looks.js';
 import { develop } from '../lib/photo.js';
@@ -46,6 +47,7 @@ const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, OVER_HILLS = 33
 // parts this near thin out, as mist does, for the plane to be seen inside it
 const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
 const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
+const CITY_MIST = 0.06; // how far up the sky a city's mist goes, 1 straight up
 const AHEAD = 500; // m: the city's haze and drawn houses centre here
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
@@ -104,9 +106,9 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR * 0.9, 24, 16), new THR
   transparent: true,
   depthWrite: false,
   side: THREE.BackSide,
-  uniforms: { haze: { value: new THREE.Color() }, top: { value: new THREE.Color() }, opacity: { value: 1 } },
+  uniforms: { haze: { value: new THREE.Color() }, top: { value: new THREE.Color() }, mist: { value: 0 }, opacity: { value: 1 } },
   vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform vec3 haze, top; uniform float opacity; varying vec3 way; void main() { gl_FragColor = vec4(mix(haze, top, smoothstep(0.0, 0.4, normalize(way).y)), opacity); }',
+  fragmentShader: 'uniform vec3 haze, top; uniform float mist, opacity; varying vec3 way; void main() { gl_FragColor = vec4(mix(haze, top, smoothstep(mist, 0.4 + mist, normalize(way).y)), opacity); }',
 }));
 dome.renderOrder = -3;
 scene.add(sea, dome);
@@ -153,7 +155,7 @@ let inSpace = props.space ? 1 : 0; // eased
 let behind = 0; // rad: the heading the camera's behind, eased
 const eye = new THREE.Vector3(), YAW = new THREE.Vector3(0, 1, 0);
 let land = null, trees = null; // lib/ground.js's, lib/trees.js's
-let town = null; // city/draw.js's
+let town = null, signs = null; // city/draw.js's, city/landmarks.js's
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
@@ -228,7 +230,10 @@ function draw(now) {
     town.object.visible = !fading;
     town.object.position.set(-flight.x, -flight.altitude, -flight.z);
     const [e, s] = toCity(flight.x + Math.cos(behind) * AHEAD, flight.z + Math.sin(behind) * AHEAD);
-    if (outside) town.update(calm ? 0 : t, e, s);
+    if (outside) {
+      town.update(calm ? 0 : t, e, s);
+      signs.update(...toCity(flight.x, flight.z), flight.altitude, Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), canvas.value.clientHeight || 1);
+    }
   }
   dome.material.uniforms.opacity.value = 1 - inSpace;
   sea.position.y = -flight.altitude;
@@ -303,11 +308,15 @@ watch(() => props.dark, () => { if (town) build(); });
 function build() {
   if (town) {
     scene.remove(town.object);
+    signs.dispose();
     town.dispose();
   }
+  dome.material.uniforms.mist.value = props.city ? CITY_MIST : 0;
   town = props.city && createCity(props.city, LOOKS[props.dark ? 'night' : 'day']);
   if (!town) return;
   town.object.rotation.y = -Math.PI / 2; // its x is east, the scene's is north
+  signs = createLandmarks(props.city);
+  town.object.add(signs.object);
   scene.add(town.object);
 }
 
@@ -360,6 +369,7 @@ onBeforeUnmount(() => {
     if (o.isInstancedMesh) o.dispose();
   });
   for (const map of Object.values(grounds)) map?.dispose();
+  signs?.dispose();
   town?.dispose();
   land?.dispose();
   trees?.dispose();

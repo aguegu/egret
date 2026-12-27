@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { groundAt } from './format.js';
 
-const NEAR = 3600; // m from the eye's focus: buildings drawn within
-const KEEP = 3900; // and dropped beyond
+const MIST = 2600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
+const NEAR = MIST + 300; // buildings drawn within: a cell's middle may be this much farther than its nearest
+const KEEP = NEAR + 300; // and dropped beyond
 const CELLS_A_FRAME = 4;
 const FAR_PICTURE = 1024; // the ground's far-off copy, averaged and mipmapped
 const SKIRT = 6; // m the walls go on below the ground, on slopes
@@ -21,8 +22,10 @@ const AIR = /* glsl */`
   varying vec3 at;
   vec3 air(vec3 c) {
     float d = length(at.xz - focus) / reach;
+    float far = smoothstep(0.2, 1.0, d);
+    float low = 0.55 * smoothstep(0.12, 0.7, d) * exp(-max(at.y, 0.0) / 50.0); // thicker by the ground: roofs stand out of it
     float out_ = smoothstep(edge - 900.0, edge - 150.0, max(abs(at.x), abs(at.z))); // mist where the city ends
-    return mix(c, haze, max(smoothstep(0.28, 1.0, d), out_));
+    return mix(c, haze, max(1.0 - (1.0 - far) * (1.0 - low), out_));
   }`;
 
 function groundTextures(city, look) {
@@ -276,7 +279,7 @@ function createTrees(city, look, air) {
 }
 
 export function createCity(city, look) {
-  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: NEAR }, edge: { value: city.half }, clock: { value: 0 } };
+  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, clock: { value: 0 } };
   const object = new THREE.Group();
   const material = buildingMaterial(look, air);
   object.add(createGround(city, look, air), createTrees(city, look, air));

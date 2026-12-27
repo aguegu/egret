@@ -26,7 +26,7 @@ before.
   default look; or `src/lib/terrain.js`: hills, plain numbers for the
   flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`;
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
-  `draw.js`, `picture.js` for the map. Its axes are x east, z south; the
+  `draw.js`, its landmarks by `landmarks.js`, `picture.js` for the map. Its axes are x east, z south; the
   scene's x north, z east (`toCity`). The city maker is on branch `dev`.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
