@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Fly an egret over real cities by tilting an I2C sensor: a Dart over Bluetooth, a USB-to-I2C bridge, or the arrow keys",
   "scripts": {
     "dev": "vite",

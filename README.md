@@ -38,5 +38,5 @@ What changed in each version, from the first: [CHANGELOG.md](CHANGELOG.md).
 
 Map data © OpenStreetMap contributors and others: [CREDITS.md](CREDITS.md).
 The city files are under the
-[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code's
-licence is not chosen yet.
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The code is under
+[PolyForm Noncommercial 1.0.0](LICENSE), as i2c.ninja.
