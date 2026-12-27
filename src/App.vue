@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
 import SideMenu from './components/SideMenu.vue';
+import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { meterOn, setMeter } from './lib/perf.js';
@@ -38,8 +39,14 @@ const cheering = ref(false);
 let cheerTimer = 0;
 const live = ref(null);
 const scene = ref(null);
-let up = null; // the latest reading, for the scene
-const latestUp = () => up;
+const attitude = new Attitude();
+let fedWith = null; // the values its readings are corrected by
+// for the scene, each frame. The gyro's own offset not known, the heading
+// would wander: then only which way is up
+function aim(now) {
+  if (!running.value || !attitude.ready) return null;
+  return values.value && !values.value.skipped ? { pose: attitude.pose(now) } : { up: attitude.up(now) };
+}
 
 const level = (accel, v) => correct(accel, { offset: v.accelOffsetG, scale: v.accelScale });
 const values = computed(() => (again.value ? null : saved.value));
@@ -63,7 +70,10 @@ const { state, failure, sensor, rate, lost, connect, disconnect } = useMpu((t, a
       cheer();
     }
   }
-  up = values.value ? level(accel, values.value) : accel;
+  const v = values.value;
+  if (v !== fedWith) attitude.restart();
+  fedWith = v;
+  attitude.feed(t, v ? level(accel, v) : accel, v ? gyro.map((g, k) => g - v.gyroOffsetDps[k]) : gyro);
   if (t - shownAt < SHOW_EVERY_MS) return;
   shownAt = t;
   live.value = { accel, gyro };
@@ -71,7 +81,7 @@ const { state, failure, sensor, rate, lost, connect, disconnect } = useMpu((t, a
 const running = computed(() => state.value === 'running');
 const known = computed(() => !running.value && anyKept()); // calibrated, or skipped, before
 const calibrating = computed(() => running.value && !values.value);
-watch(running, (on) => { if (!on) up = null; });
+watch(running, () => { attitude.restart(); });
 
 function cheer() {
   cheering.value = true;
@@ -113,7 +123,7 @@ function forget() {
 }
 
 const actions = computed(() => [
-  ...(running.value && values.value && !values.value.skipped ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
+  ...(running.value && values.value && !values.value.skipped ? [{ name: 'Nose forward', run: () => { attitude.forward(); } }, { name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
   ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
   ...(running.value ? [{ name: 'Disconnect', run: disconnect }] : []),
 ]);
@@ -153,7 +163,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
   <div class="fixed inset-0 overflow-hidden bg-linear-to-b from-sky-500 to-sky-200 text-white dark:from-slate-950 dark:to-sky-950">
     <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
-      ref="scene" class="absolute inset-0" :up="latestUp" :covered="covered" :dark="dark"
+      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark"
       :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
     />
 

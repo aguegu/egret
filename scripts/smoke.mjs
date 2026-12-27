@@ -87,6 +87,7 @@ try {
   await page.waitForTimeout(500);
   await shot('menu');
   await page.keyboard.press('Escape');
+  await pick('Nose forward');
   await pick(NUMBERS);
   const rows = await page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => Number(td.textContent.replace('−', '-')))));
   const near = (a, b, by) => Math.abs(a - b) <= by;

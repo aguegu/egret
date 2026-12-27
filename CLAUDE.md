@@ -13,6 +13,8 @@ before.
 
 - `src/App.vue`: the page. `src/components/PlaneScene.vue`: the
   scene over the whole page (the live plane, the white one to match, clouds).
+- `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
+  (Mahony's filter, i2c.ninja's).
 - `src/components/SideMenu.vue`: the menu; what isn't flying goes there.
 - `src/lib/plane.js`: the model; `pose.js`: attitudes (the nose is the
   sensor's X arrow, the left wing Y); `sound.js`: the chimes.

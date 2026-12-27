@@ -12,7 +12,7 @@ import { poseFrom, poseOf } from '../lib/pose.js';
 
 const props = defineProps({
   ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
-  up: { type: Function, required: true }, // the latest reading (g) or null; asked each frame
+  aim: { type: Function, required: true }, // (now ms) the plane's pose, or only which way is up ([x y z], the sensor's axes), or null; asked each frame
   hold: { type: Number, default: 0 }, // 0-1
   covered: { type: Object, required: true }, // { top, left, bottom }: px under the header and the panel
   dark: { type: Boolean, required: true },
@@ -22,7 +22,7 @@ const props = defineProps({
 THREE.ColorManagement.enabled = false; // the colours are the screen's, used as they are
 const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // behind it, to its right
 const REACH = 2.5; // the plane's, whichever way it's turned, and some room
-const FOLLOW = 9, GHOST_TURN = 5; // 1/s
+const FLY = 30, MATCH = 12, IDLE = 5, GHOST_TURN = 5; // 1/s: how fast it goes to its pose
 const SPIN = 24; // the propeller, rad/s
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
@@ -106,7 +106,6 @@ let renderer = null, model = null, frame = 0, last = 0, gone = false;
 let inSpace = props.space ? 1 : 0; // eased
 let cover = null; // props.covered, eased
 let popped = -Infinity, rolled = -Infinity;
-const smooth = { x: 0, y: 0, z: 1 };
 const attitude = new THREE.Quaternion(), wanted = new THREE.Quaternion(), m = new THREE.Matrix4();
 
 // a position recorded; or all of them: a barrel roll too
@@ -144,14 +143,13 @@ function draw(now) {
   wanted.copy(poseOf(props.ghost ?? LEVEL, EYE));
   model.ghost.quaternion.slerp(wanted, toward(GHOST_TURN, dt));
 
-  const up = props.up();
-  if (up) {
-    ['x', 'y', 'z'].forEach((a, k) => { smooth[a] += (up[k] - smooth[a]) * toward(FOLLOW, dt); });
-    wanted.copy(poseFrom([smooth.x, smooth.y, smooth.z], wanted));
-  } else if (!calm) { // nobody at the stick: a gentle sway
+  const { pose, up } = props.aim(now) ?? {};
+  if (pose) wanted.copy(pose);
+  else if (up) wanted.copy(poseFrom(up, wanted)); // the heading the ghost's
+  else if (!calm) { // nobody at the stick: a gentle sway
     wanted.copy(poseFrom([Math.sin(t * 0.7) * 0.08, Math.sin(t * 0.9) * 0.14, 1], wanted));
   }
-  attitude.slerp(wanted, toward(FOLLOW, dt));
+  attitude.slerp(wanted, toward(pose ? FLY : up ? MATCH : IDLE, dt));
   const roll = Math.min(1, (now - rolled) / 1000 / ROLL_S), pop = Math.min(1, (now - popped) / 1000 / POP_S);
   body.quaternion.copy(attitude);
   if (roll < 1) body.rotateX(2 * Math.PI * (1 - Math.cos(Math.PI * roll)) / 2);

@@ -22,6 +22,12 @@ Newest first.
   says so; a new one can *Skip for now*, and isn't asked again (*Calibrate* in
   the menu). The dev server and the preview keep to one port, 5180: on
   another, the browser wouldn't find what it kept.
+- **The gyro flies the plane**, with the accelerometer: Mahony's filter, from
+  i2c.ninja. The plane keeps up with the hand, shrugs off shakes, carries on
+  between readings and through the link's short stalls, and turns when the
+  sensor's turned flat. That heading creeps, as nothing measures north: *Nose
+  forward* in the menu sets it straight. (A sensor not calibrated flies
+  without the heading.)
 - **A menu at the left** (☰): the sensor's numbers, *Calibrate again*,
   *Disconnect*, the switches for sound, night and the timing meter, and the
   credits. The header keeps only the name and the Dart.

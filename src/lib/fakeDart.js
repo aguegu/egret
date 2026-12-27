@@ -10,12 +10,27 @@ const ADDRESS = 0x68;
 const REG_GYRO_CONFIG = 0x1b, REG_ACCEL_CONFIG = 0x1c, REG_DATA = 0x3b, REG_WHO_AM_I = 0x75;
 const ACCEL_LSB_2G = 16384, GYRO_LSB_250 = 131;
 const ROUND_TRIP_MS = 1;
-const REST_MS = 1700, TURN_MS = 500, TURNING_DPS = 180;
+const REST_MS = 1700, TURN_MS = 500;
 const NOISE = 0.002;
 const UP = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const noise = () => (Math.random() - 0.5) * 2 * NOISE;
+
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const DEG = 180 / Math.PI;
+
+// t ms: the way up in the sensor's axes, and its turning (deg/s), at an even
+// rate from one position to the next: the two agree, as a real one's do
+export function motion(t) {
+  const i = Math.floor(t / (REST_MS + TURN_MS)) % UP.length, part = Math.max(0, t % (REST_MS + TURN_MS) - REST_MS) / TURN_MS;
+  const from = UP[i], to = UP[(i + 1) % UP.length];
+  if (!part) return { up: from, gyro: [0, 0, 0] };
+  const flip = from.every((v, k) => v === -to[k]); // half a turn, about any axis across; else a quarter
+  const axis = flip ? [from[1], from[2], from[0]] : cross(from, to), angle = flip ? Math.PI : Math.PI / 2;
+  const side = cross(axis, from), a = angle * part;
+  return { up: from.map((v, k) => v * Math.cos(a) + side[k] * Math.sin(a)), gyro: axis.map((v) => -v * angle * DEG * 1000 / TURN_MS) };
+}
 
 export class FakeDart {
   constructor() {
@@ -40,11 +55,9 @@ export class FakeDart {
   }
 
   data(n) {
-    const t = performance.now() - this.t0, i = Math.floor(t / (REST_MS + TURN_MS)) % UP.length;
-    const turning = t % (REST_MS + TURN_MS) > REST_MS;
-    const up = turning ? UP[i].map((v, k) => (v + UP[(i + 1) % UP.length][k]) / 2 + 0.4) : UP[i];
+    const { up, gyro: turning } = motion(performance.now() - this.t0);
     const accel = up.map((v, k) => v * SCALE[k] + OFFSET[k] + noise());
-    const gyro = GYRO.map((v) => v + (turning ? TURNING_DPS : 0) + noise());
+    const gyro = GYRO.map((v, k) => v + turning[k] + noise());
     const aLsb = ACCEL_LSB_2G >> ((this.regs[REG_ACCEL_CONFIG] >> 3) & 3), gLsb = GYRO_LSB_250 / (1 << ((this.regs[REG_GYRO_CONFIG] >> 3) & 3));
     const v = new DataView(new ArrayBuffer(14));
     [...accel.map((a) => a * aLsb), 0, ...gyro.map((g) => g * gLsb)].forEach((w, k) => v.setInt16(2 * k, Math.round(w)));
