@@ -70,7 +70,7 @@ const whole = (p) => [p['name:zh'], p.name, p['name:nonlatin']].map((n) => n?.re
 // a spot's: without what's in brackets; a railway's with what it is
 function spotted(p) {
   const name = whole(p)?.replace(/[（(].*$/, '').replace(/(站|寺)\1$/, '$1'), what = p.subclass;
-  if (!name || OFFICIAL.test(name)) return undefined;
+  if (!/\p{Script=Han}/u.test(name ?? '') || OFFICIAL.test(name)) return undefined;
   const add = { station: '站', bus_stop: '公交站' }[what];
   if (add) return /站$/.test(name) ? name : name + add;
   if (PART.test(name)) return undefined;
@@ -129,18 +129,18 @@ for (const file of readdirSync(raw)) {
   }
   for (let i = 0; i < (layers.poi?.length ?? 0); i++) { // the stations, each at its nearest stop
     const f = layers.poi.feature(i), name = f.properties.subclass === 'subway' && whole(f.properties)?.replace(/(.)站+$/, '$1');
-    if (!name) continue;
+    if (!name || /在建/.test(name)) continue;
     const [px, pz] = metres(f)(f.loadGeometry()[0][0]), far = ([sx, sz]) => Math.hypot(sx - px, sz - pz), stop = stops.toSorted((a, b) => far(a) - far(b))[0];
     if (far(stop) < AT_STOP) places.push({ name: `${name}站`, size: STATION, long: ([...name].length + 3) * STATION, x: stop[0], z: stop[1], dx: 0, dz: 0, bend: 0, kind: 6 });
   }
   for (let i = 0; i < (layers.waterway?.length ?? 0); i++) {
-    const f = layers.waterway.feature(i), name = chinese(f.properties), usual = RIVER[f.properties.class];
+    const f = layers.waterway.feature(i), name = chinese(f.properties)?.replace(/^(.*江).*航道.*$/, '$1'), usual = RIVER[f.properties.class];
     if (f.type !== 2 || !usual || !name || f.properties.brunnel === 'tunnel') continue;
     for (const line of f.loadGeometry()) along(even(line.map(metres(f))), name, usual, 1);
   }
   for (let i = 0; i < (layer?.length ?? 0); i++) {
     const f = layer.feature(i), size = SIZE[f.properties.class], name = chinese(f.properties);
-    if (f.type !== 2 || !size || !name || /隧道|构造/.test(name)) continue; // tunnels aren't on the map
+    if (f.type !== 2 || !size || !name || /隧道|构造|[入出]口$|辅路$/.test(name)) continue; // tunnels aren't on the map; ramps and side lanes are their road's
     for (const line of f.loadGeometry()) along(even(line.map(metres(f))), name, size, 0);
   }
 }

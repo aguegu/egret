@@ -13,10 +13,8 @@ are made from:
   1.0; its outlines in East Asia by Qian Shi et al.,
   [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931),
   CC BY 4.0.
-- GHS-BUILT-H R2023A, European Commission, Joint Research Centre, CC BY
-  4.0: how tall each neighbourhood is, which most heights are estimated from.
 - [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
-  on AWS (Mapzen and its sources): the ground's height.
+  on AWS (Mapzen and its sources): the ground's height, for woods on steep slopes.
 
 ## The rest
 

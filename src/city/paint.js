@@ -26,4 +26,17 @@ export class Picture {
     }
   }
 
+  // a line of the given width, its joints round
+  stroke(line, width, value) {
+    const r = Math.max(width, 1) / 2;
+    for (let i = 0; i < line.length; i++) {
+      const [x, y] = line[i];
+      if (r > 0.8) this.fill([Array.from({ length: 10 }, (_, k) => [x + r * Math.cos((k * Math.PI) / 5), y + r * Math.sin((k * Math.PI) / 5)])], value);
+      if (!i) continue;
+      const [px, py] = line[i - 1], d = Math.hypot(x - px, y - py);
+      if (d === 0) continue;
+      const nx = ((y - py) / d) * r, ny = ((px - x) / d) * r;
+      this.fill([[[px + nx, py + ny], [x + nx, y + ny], [x - nx, y - ny], [px - nx, py - ny]]], value);
+    }
+  }
 }

@@ -1,8 +1,8 @@
 # Meshmass Egret
 
-A plane over a sea with islands, over hills, or over the map of a real city, Fuzhou,
-**flown by an MPU-6050 on a Dart**, over Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to
-dive. Made for kids: it can't crash or turn over.
+A plane over a sea with islands, over hills, or over the map of a real city
+(Fuzhou, Shanghai or Guangzhou), **flown by an MPU-6050 on a Dart**, over
+Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to dive. Made for kids: it can't crash or turn over.
 
 **Fly it: <https://egret.i2c.ninja>**
 

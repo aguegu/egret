@@ -56,7 +56,7 @@ const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45
 // flight; the sensor gone, it waits where it is
 function aim(now) {
   const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
-  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, city.value?.below ?? place.value.below, city.value?.half);
+  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, place.value.below, city.value?.half);
   flownAt = now;
   if (flying.value) {
     instruments.value.show(flight);

@@ -9,7 +9,9 @@ const KEY = 'egret/place';
 export const PLACES = [
   { key: 'islands', name: 'Islands' },
   { key: 'hills', name: 'Hills', below: groundAt },
-  { key: 'fuzhou', name: 'Fuzhou 福州', isCity: true, flat: true, start: { x: -2900, z: 600, heading: -0.44 } },
+  { key: 'fuzhou', name: 'Fuzhou 福州', isCity: true, start: { x: -2900, z: 600, heading: -0.44 } },
+  { key: 'shanghai', name: 'Shanghai 上海', isCity: true, start: { x: -900, z: 0, heading: 0.93 } },
+  { key: 'guangzhou', name: 'Guangzhou 广州', isCity: true, start: { x: -1900, z: -300, heading: 0.6 } },
 ];
 
 export const place = shallowRef(PLACES[0]); // shown now
@@ -24,7 +26,7 @@ export async function go(key) {
   coming.value = key;
   let file = null;
   try {
-    if (to.isCity) file = await loadCity(key, to.flat);
+    if (to.isCity) file = await loadCity(key);
   } catch {
     if (coming.value === key) {
       coming.value = '';

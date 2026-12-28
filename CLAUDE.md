@@ -6,10 +6,11 @@ Dart over Bluetooth; 0.2.0 the plane flown by gyro and
 accelerometer, the menu, the timing meter; 0.3.0 the
 flight, its instruments, a sea with islands; 0.4.0 the
 mini map and photos; 0.5.0 hills; 0.6.0 the map
-of Fuzhou, the first real city, and online at https://egret.i2c.ninja. A static single-page app, no
+of Fuzhou, the first real city, and online at https://egret.i2c.ninja;
+0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
-The first draft of the whole game (Fuzhou, the city maker, the flight) is on
+The first draft of the whole game (3D Fuzhou, the flight) is on
 the branch `dev`: take pieces from there as the owner asks for them, not
 before.
 
@@ -28,9 +29,14 @@ before.
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
   `draw.js`, its landmarks by `landmarks.js`, its
   roads', water's, peaks', places' and parks' names by `names.js` (placed by `scripts/names.mjs`), the metro by `metro.js` (`scripts/metro.mjs`), `picture.js` for the map. Its axes are x east, z south; the
-  scene's x north, z east (`toCity`). The city maker is on branch `dev`.
-  Fuzhou is laid flat (`flat` in `place.js`, `flatten` in `load.js`), the
-  owner's choice: its 3D buildings, heights guessed, looked weird.
+  scene's x north, z east (`toCity`). Cities are
+  flat maps, the owner's choice: 3D buildings, heights guessed, looked weird.
+- To add or remake a city: `cities/<slug>.js` (centre, landmarks: at least
+  1000 m inside the edge), then `scripts/fetch.mjs`, `pack.mjs`, `metro.mjs`,
+  `names.mjs`, in that order (each says what it needs; `raw/` isn't
+  committed; don't refetch without a reason), then `place.js` and
+  `test/city.test.js`. Published maps are regulated in mainland China: the
+  owner decides before a release.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
 - `src/lib/photo.js`: the photo: the scene, and the instruments and the map

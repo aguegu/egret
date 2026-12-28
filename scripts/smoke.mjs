@@ -2,10 +2,10 @@
 // the fake Dart (?fake), lets it go through the six positions, and checks the
 // values found are the ones it was made with, that they're kept over a
 // reload, and that no error is thrown. Screenshots to SHOTS (default /tmp).
-// Two parts side by side, each its own browser storage: one calibrates and
-// flies, the other starts calibrated.
+// Three parts side by side, each its own browser storage: one calibrates and
+// flies, the others start calibrated.
 //
-//   npm run build && npm run smoke      (-- calibrate, or -- places: one part only)
+//   npm run build && npm run smoke      (-- calibrate, places or cities: one part only)
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -256,8 +256,16 @@ async function partAndMeter() {
   await page.keyboard.press('Escape');
   await flip('Timing meter');
   check(await meter.isHidden(), 'the menu switches the meter off');
-  // a city; the page small, as it's much to draw without a graphics card
-  await page.setViewportSize({ width: 360, height: 480 });
+  check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.context().close(); // drawing no more, for the other parts' sake
+}
+
+async function cities() {
+  const { page, errors, connect, shot, card, flip, goTo, soon, altitude, mapNow } = await open(SEED);
+  await page.setViewportSize({ width: 360, height: 480 }); // small, as it's much to draw without a graphics card
+  await page.goto(url);
+  await connect();
+  check(await soon(card, 'hidden'), 'calibrated before: straight to the sky');
   const wild = await mapNow();
   check(await goTo(/Fuzhou/), 'Fuzhou comes when picked');
   await page.waitForTimeout(3000);
@@ -265,6 +273,16 @@ async function partAndMeter() {
   check(streets.colours > 1000 && streets.sum !== wild.sum && /^\d+$/.test(String(await altitude())), `flying over it, its streets on the map: ${streets.colours} colours`);
   check(await page.getByText('© OpenStreetMap contributors, Overture Maps').isVisible(), 'the map data credited');
   await shot('fuzhou');
+  await flip('Night');
+  let was = streets;
+  for (const [name, file] of [[/Shanghai/, 'shanghai'], [/Guangzhou/, 'guangzhou'], [/Fuzhou/, 'fuzhou-again']]) {
+    const came = await goTo(name);
+    await page.waitForTimeout(2000);
+    const now = await mapNow();
+    check(came && now.colours > 1000 && now.sum !== was.sum, `${file} comes when picked, its own streets on the map: ${now.colours} colours`);
+    if (file !== 'fuzhou-again') await shot(file);
+    was = now;
+  }
   // started there: the scene itself drawn, not just the page's sky behind it
   await page.reload();
   await connect();
@@ -284,7 +302,7 @@ async function partAndMeter() {
   await page.context().close(); // drawing no more, for the other part's sake
 }
 
-const PARTS = { calibrate: calibrateAndFly, places: partAndMeter };
+const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities };
 const parts = PARTS[process.argv[2]] ? [PARTS[process.argv[2]]] : Object.values(PARTS);
 try {
   for (const { reason } of await Promise.allSettled(parts.map((part) => part()))) if (reason) check(false, `stopped: ${reason.stack}`);

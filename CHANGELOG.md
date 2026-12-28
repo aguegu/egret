@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 0.8.0 (not released)
+
+- **Shanghai and Guangzhou**, in the menu beside Fuzhou: 11 km across each, with
+  their metro, landmarks and names, down to the schools and the bus stops.
+- City files hold only what the flat map needs: Fuzhou's a third smaller. The
+  city maker is here now (`cities/`, `scripts/fetch.mjs`, `scripts/pack.mjs`).
+
 ## 0.7.0 (2026-12-28)
 
 - **The places and the parks named** on Fuzhou's map: the islands, villages
