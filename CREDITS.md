@@ -21,6 +21,17 @@ are made from:
 - The plane: [Airplane](https://poly.pizza/m/8VysVKMXN2J) by Poly by Google,
   CC BY, via [Poly Pizza](https://poly.pizza): `public/models/airplane.glb`,
   as downloaded. The credit is also in the page's menu.
+- The music: “Taking a Bath And Jumping Into Bed” by Purrple Cat (*Nostalgia
+  And Moving On*, 2019), from
+  [OpenGameArt](https://opengameart.org/content/taking-a-bath-and-jumping-into-bed),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+  `public/sounds/music.mp3`, converted, looped, played softly. The credit is
+  also in the page's menu.
+- The landmarks' chime: `coin` by Kenney,
+  [Starter Kit 3D Platformer](https://github.com/KenneyNL/Starter-Kit-3D-Platformer),
+  CC0: `public/sounds/coin.mp3`, converted.
+- The engine and the wind, `src/lib/flightSound.js`: made live, no recordings;
+  after the owner's own for their copy of Schematik Skyflight.
 - The calibration's method and `src/lib/calibration.js`: from
   [i2c.ninja](https://i2c.ninja).
 - The attitude, `src/lib/fusion.js`: from i2c.ninja too; the filter is Robert

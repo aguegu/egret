@@ -7,7 +7,8 @@ accelerometer, the menu, the timing meter; 0.3.0 the
 flight, its instruments, a sea with islands; 0.4.0 the
 mini map and photos; 0.5.0 hills; 0.6.0 the map
 of Fuzhou, the first real city, and online at https://egret.i2c.ninja;
-0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou. A static single-page app, no
+0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou; 0.9.0 the sounds and
+the music. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (3D Fuzhou, the flight) is on
@@ -44,7 +45,8 @@ before.
 - `src/components/GapFrame.vue`: the amber frame when the sensor's gone.
 - `src/components/SideMenu.vue`: the menu; what isn't flying goes there.
 - `src/lib/plane.js`: the model; `pose.js`: attitudes (the nose is the
-  sensor's X arrow, the left wing Y); `sound.js`: the chimes.
+  sensor's X arrow, the left wing Y); `sound.js`: the chimes, the
+  music; `flightSound.js`: the engine and the wind; `visits.js`: a landmark reached.
 - `src/lib/positions.js`: the six positions and a run through them;
   `calibration.js`: the fit (i2c.ninja's, as it is); `store.js`: the values
   kept in the browser, one set a sensor.

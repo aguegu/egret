@@ -10,6 +10,7 @@ import MiniMap from './components/MiniMap.vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
 import SideMenu from './components/SideMenu.vue';
+import { toCity } from './city/load.js';
 import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
@@ -18,10 +19,11 @@ import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
 import { city, coming, failed, go, place, PLACES } from './lib/place.js';
-import { play, readySound, soundOn, toggleSound } from './lib/sound.js';
+import { musicOn, play, playChime, readySound, soundFlight, soundOn, toggleMusic, toggleSound } from './lib/sound.js';
 import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
 import { useTheme } from './lib/theme.js';
 import { useMpu } from './lib/useMpu.js';
+import { createVisits } from './lib/visits.js';
 
 const SAY = {
   askew: 'Match the white plane',
@@ -49,7 +51,7 @@ const attitude = new Attitude();
 let fedWith = null; // the values its readings are corrected by
 const instruments = ref(null), map = ref(null);
 const LEVEL = [0, 0, 1], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let flight = takeOff(), flownAt = 0;
+let flight = takeOff(), flownAt = 0, visit = createVisits();
 // nobody at the stick: a gentle sway
 const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 1]);
 // for the scene, each frame: which way is up in the sensor's axes, and the
@@ -61,7 +63,9 @@ function aim(now) {
   if (flying.value) {
     instruments.value.show(flight);
     map.value.show(flight);
+    if (city.value && visit(city.value.places, ...toCity(flight.x, flight.z))) playChime();
   }
+  soundFlight(flight, flying.value && !lost.value);
   return { up, flight };
 }
 
@@ -101,7 +105,10 @@ const calibrating = computed(() => running.value && !values.value);
 watch(running, () => { attitude.restart(); });
 const flying = computed(() => running.value && !!values.value);
 watch(flying, (on) => { if (on) flight = takeOff(place.value.start); });
-watch(place, (p) => { flight = takeOff(p.start); }); // elsewhere: from its start
+watch(place, (p) => { // elsewhere: from its start
+  flight = takeOff(p.start);
+  visit = createVisits();
+});
 
 function cheer() {
   cheering.value = true;
@@ -161,6 +168,7 @@ const actions = computed(() => [
 const sensorLine = computed(() => (running.value ? `Dart-${sensor.value.dart.slice(-4)} · ${sensor.value.chip}${rate.value ? ` · ${rate.value} readings/s` : ''}` : ''));
 const switches = computed(() => [
   { name: 'Sound', on: soundOn.value, flip: toggleSound },
+  { name: 'Music', on: musicOn.value, flip: toggleMusic },
   { name: 'Night', on: dark.value, flip: toggle },
   { name: 'Timing meter', on: meterOn.value, flip: () => setMeter(!meterOn.value) },
 ]);

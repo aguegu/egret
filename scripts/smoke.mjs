@@ -263,9 +263,36 @@ async function partAndMeter() {
 async function cities() {
   const { page, errors, connect, shot, card, flip, goTo, soon, altitude, mapNow } = await open(SEED);
   await page.setViewportSize({ width: 360, height: 480 }); // small, as it's much to draw without a graphics card
+  // to hear it: how loud, and the music's own player
+  await page.addInitScript(() => {
+    const join = AudioNode.prototype.connect, Player = window.Audio;
+    window.Audio = function (...a) { return (window.tune = new Player(...a)); };
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode) join.call(this, window.ear ??= new AnalyserNode(this.context, { fftSize: 32768 }));
+      return join.call(this, to, ...rest);
+    };
+    window.loudest = () => {
+      const heard = new Float32Array(window.ear.fftSize);
+      window.ear.getFloatTimeDomainData(heard);
+      return Math.max(...heard.map(Math.abs));
+    };
+  });
   await page.goto(url);
   await connect();
   check(await soon(card, 'hidden'), 'calibrated before: straight to the sky');
+  const plays = () => page.waitForFunction(() => window.tune.currentTime > 0.2 && !window.tune.paused, null, { timeout: 10000 }).then(() => true, () => false);
+  check(await plays(), 'the music plays');
+  await flip('Music');
+  check(await page.waitForFunction(() => window.tune.paused, null, { timeout: 10000 }).then(() => true, () => false), 'and stops when switched off');
+  await page.waitForTimeout(800);
+  const engine = await page.evaluate(() => window.loudest());
+  await flip('Sound');
+  await page.waitForTimeout(3000);
+  const quiet = await page.evaluate(() => window.loudest());
+  check(engine > 0.01 && engine < 0.5 && quiet < 0.001, `the engine and the wind heard, silent when switched off: ${engine.toFixed(3)}, then ${quiet.toFixed(5)}`);
+  await flip('Sound');
+  await flip('Music');
+  check(await plays(), 'the music again when switched on');
   const wild = await mapNow();
   check(await goTo(/Fuzhou/), 'Fuzhou comes when picked');
   await page.waitForTimeout(3000);

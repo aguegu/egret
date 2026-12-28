@@ -50,6 +50,7 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
       <p class="mt-auto px-3 pt-6 text-xs leading-relaxed text-slate-300">
         Version {{ version }}<br>
         Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
+        Music: <a href="https://opengameart.org/content/taking-a-bath-and-jumping-into-bed" class="underline">Taking a Bath And Jumping Into Bed</a> by Purrple Cat, <a href="https://creativecommons.org/licenses/by/4.0/" class="underline">CC BY 4.0</a>, converted to MP3<br>
         Drivers: <a href="https://github.com/aguegu/atiic" class="underline">atiic</a>
         <template v-for="c in credits" :key="c"><br>{{ c }}</template>
       </p>

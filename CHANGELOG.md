@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 0.9.0 (not released)
+
+- **The sound of flying**: the engine, its note rising in a climb and falling in
+  a dive, and the wind, stronger in a turn.
+- **Music**, soft: “Taking a Bath And Jumping Into Bed” by Purrple Cat, CC BY
+  4.0. A switch of its own in the menu.
+- **A chime** on reaching a city's landmark.
+- All quiet while the page is hidden; the engine too while the sensor's gone.
+
 ## 0.8.0 (2026-12-28)
 
 - **Shanghai and Guangzhou**, in the menu beside Fuzhou: 11 km across each, with
