@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.7.0 (not released)
+## 0.7.0 (2026-12-28)
 
 - **The places and the parks named** on Fuzhou's map: the islands, villages
   and estates in purple, the parks in green. The roads' names in red.
