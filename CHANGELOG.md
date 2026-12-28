@@ -6,6 +6,8 @@ Newest first.
 
 - **The places and the parks named** on Fuzhou's map: the islands, villages
   and estates in purple, the parks in green. The roads' names in red.
+- The map is sharper far off: houses and small streets show sooner, and the
+  mist starts farther away.
 
 ## 0.6.0 (2026-12-28)
 

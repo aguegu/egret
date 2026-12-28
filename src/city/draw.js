@@ -5,11 +5,12 @@ import { groundAt } from './format.js';
 import { createNames } from './names.js';
 
 const MIST = 2600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
+const FLAT_MIST = 3600; // over a flat map, with no houses to draw: farther
 const THICK = 0.55; // by the ground, of all; none over a flat map, to read it by
 const NEAR = MIST + 300; // buildings drawn within: a cell's middle may be this much farther than its nearest
 const KEEP = NEAR + 300; // and dropped beyond
 const CELLS_A_FRAME = 4;
-const FAR_PICTURE = 1024; // the ground's far-off copy, averaged and mipmapped
+const FAR_PICTURE = 2048; // the ground's far-off copy, averaged and mipmapped
 const SKIRT = 6; // m the walls go on below the ground, on slopes
 const SUN = new THREE.Vector2(0.62, 0.78); // where it shines from, x and z: south-east
 const TREE_HEIGHT = 1.25; // how much taller than wide
@@ -269,7 +270,7 @@ function createTrees(city, look, air) {
 }
 
 export function createCity(city, look) {
-  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, thick: { value: city.flat ? 0 : THICK }, clock: { value: 0 } };
+  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: city.flat ? FLAT_MIST : MIST }, edge: { value: city.half }, thick: { value: city.flat ? 0 : THICK }, clock: { value: 0 } };
   const object = new THREE.Group();
   const material = buildingMaterial(look, air);
   object.add(createGround(city, look, air));
