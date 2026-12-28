@@ -1,4 +1,4 @@
-// The names of the roads, the water and the peaks, printed on the ground, as on a paper
+// The names of the roads, the water, the peaks, the places and the parks, printed on the ground, as on a paper
 // map: all in one mesh, each character upright as seen from behind the plane,
 // in a row on a road across the view, one under another on a road into it, the
 // way Chinese is. From <slug>.names.json (scripts/names.mjs).
@@ -79,7 +79,7 @@ export function createNames(list, look, air) {
     vertexShader: /* glsl */`
       attribute vec2 along, offset; // the road's way, or 0, 0: across the view; within the character
       attribute float kind;
-      uniform vec3 inks[3];
+      uniform vec3 inks[5];
       varying vec3 ink;
       attribute float place; // the character's, from the name's middle
       uniform vec2 right; // the camera's

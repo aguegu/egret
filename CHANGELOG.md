@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 0.7.0 (not released)
+
+- **The places and the parks named** on Fuzhou's map: the islands, villages
+  and estates in purple, the parks in green. The roads' names in red.
+
 ## 0.6.0 (2026-12-28)
 
 - **The first real city: Fuzhou**, 11 km across, as a map laid on the ground:
