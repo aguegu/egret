@@ -28,6 +28,8 @@ before.
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
   `draw.js`, its landmarks by `landmarks.js`, `picture.js` for the map. Its axes are x east, z south; the
   scene's x north, z east (`toCity`). The city maker is on branch `dev`.
+  Fuzhou is laid flat (`flat` in `place.js`, `flatten` in `load.js`), the
+  owner's choice: its 3D buildings, heights guessed, looked weird.
 - `src/lib/attitude.js`: how the sensor is held, by `src/lib/fusion.js`
   (Mahony's filter, i2c.ninja's).
 - `src/lib/photo.js`: the photo: the scene, and the instruments and the map

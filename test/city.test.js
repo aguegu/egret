@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { groundAt, readBuildings, readCity, readTrees, writeBuildings, writeTrees } from '../src/city/format.js';
-import { toCity } from '../src/city/load.js';
+import { flatten, toCity } from '../src/city/load.js';
 import { createSkyline } from '../src/city/skyline.js';
 import { fly, takeOff } from '../src/lib/flight.js';
 
@@ -34,6 +34,13 @@ test('every landmark named in both languages, and where the plane can go', () =>
     assert.ok(name && local);
     assert.ok(Math.max(Math.abs(x), Math.abs(z)) < city.half - 1000, `${name} is past where it turns back`);
   }
+});
+
+test('laid flat as a map: nothing stands, the houses are printed, the river and the streets untouched', () => {
+  const flat = flatten(city), top = createSkyline(flat), plots = flat.ground.reduce((n, k) => n + (k === 13), 0) / flat.ground.length;
+  assert.ok(plots > 0.05 && plots < 0.4, `${plots}`);
+  assert.ok(city.ground.every((k, i) => k < 8 || k === 13 || flat.ground[i] === k));
+  for (const p of flat.places) assert.equal(top(p.x, p.z), 0);
 });
 
 test('the scene\'s north and east are the city\'s', () => {

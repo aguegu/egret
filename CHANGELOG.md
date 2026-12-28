@@ -4,15 +4,13 @@ Newest first.
 
 ## 0.6.0 (not released)
 
-- **The first real city: Fuzhou**, 11 km across, its 52,379 buildings (most
-  heights estimated), the Min River, streets, hills and trees; its street map
-  on the mini map. Picked in the menu, under where to fly: Islands (still the
-  first), Hills or Fuzhou.
+- **The first real city: Fuzhou**, 11 km across, as a map laid on the ground:
+  the Min River, streets, parks, the outlines of 52,379 buildings. Picked in
+  the menu, under where to fly: Islands (still the first), Hills or Fuzhou.
 - **Fuzhou's landmarks**, 11 of them: a sign over each, in Chinese and English,
   in photos too, and a dot on the map.
-- Far houses melt into mist, the sky's own colour: no horizon over the city.
-- The plane is lifted over houses as over hills, and turns back by itself
-  where the city ends in mist.
+- Far off, the city melts into mist, the sky's own colour: no horizon; the
+  plane turns back by itself where the city ends.
 - On GitHub Pages: each release is published there, after every check.
 - The map data's credits: on the page, in the menu, on photos.
 

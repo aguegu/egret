@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { groundAt } from './format.js';
 
 const MIST = 2600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
+const THICK = 0.55; // by the ground, of all; none over a flat map, to read it by
 const NEAR = MIST + 300; // buildings drawn within: a cell's middle may be this much farther than its nearest
 const KEEP = NEAR + 300; // and dropped beyond
 const CELLS_A_FRAME = 4;
@@ -18,12 +19,12 @@ const one = (hex) => list([hex])[0];
 const AIR = /* glsl */`
   uniform vec3 haze;
   uniform vec2 focus;
-  uniform float reach, edge;
+  uniform float reach, edge, thick;
   varying vec3 at;
   vec3 air(vec3 c) {
     float d = length(at.xz - focus) / reach;
     float far = smoothstep(0.2, 1.0, d);
-    float low = 0.55 * smoothstep(0.12, 0.7, d) * exp(-max(at.y, 0.0) / 50.0); // thicker by the ground: roofs stand out of it
+    float low = thick * smoothstep(0.12, 0.7, d) * exp(-max(at.y, 0.0) / 50.0); // thicker by the ground: roofs stand out of it
     float out_ = smoothstep(edge - 900.0, edge - 150.0, max(abs(at.x), abs(at.z))); // mist where the city ends
     return mix(c, haze, max(1.0 - (1.0 - far) * (1.0 - low), out_));
   }`;
@@ -279,10 +280,11 @@ function createTrees(city, look, air) {
 }
 
 export function createCity(city, look) {
-  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, clock: { value: 0 } };
+  const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, thick: { value: city.flat ? 0 : THICK }, clock: { value: 0 } };
   const object = new THREE.Group();
   const material = buildingMaterial(look, air);
-  object.add(createGround(city, look, air), createTrees(city, look, air));
+  object.add(createGround(city, look, air));
+  if (city.trees.length) object.add(createTrees(city, look, air));
   const cells = city.cells.map((cell) => ({ ...cell, mesh: null }));
 
   // x, z: what's looked at; all: every near cell now, not a few a frame
