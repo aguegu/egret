@@ -30,15 +30,18 @@ test('the wing tips\' air: stronger in a turn or a climb, never more than its mo
   assert.equal(strength({ roll: 9, climb: 99 }), strength({ roll: 0.6, climb: 0 }));
 });
 
-test('the ribbons start at the tips, trail behind, and are never broken numbers', () => {
-  const trails = createTrails([0, 0, 2]), body = new Group(), eye = new PerspectiveCamera().position.set(-14, 3, 0);
-  const flight = { roll: 0.5, climb: 0, heading: 0, speed: 45 };
-  trails.update(body, flight, 0, eye); // waiting, before it ever flew
-  for (let i = 0; i < 300; i++) trails.update(body, flight, i % 50 ? 1 / 60 : 0.1, eye);
-  const p = trails.mesh.geometry.attributes.position, a = trails.mesh.geometry.attributes.alpha;
-  assert.ok([...p.array, ...a.array].every(Number.isFinite));
-  assert.ok(Math.abs(p.getX(0)) < 0.1 && Math.abs(p.getZ(0) - 2) < 0.1);
-  let far = 0;
-  for (let i = 0; i < p.count; i++) if (a.getX(i) > 0) far = Math.min(far, p.getX(i));
-  assert.ok(far < -5 && far > -11, `${far} m`);
+test('the ribbons start at the tips, fade out behind however fast the page is drawn, never broken numbers', () => {
+  for (const fps of [15, 30, 60, 120]) {
+    const trails = createTrails([0, 0, 2]), body = new Group(), eye = new PerspectiveCamera().position.set(-60, 3, 0);
+    const flight = { roll: 0.5, climb: 0, heading: 0, speed: 45 };
+    trails.update(body, flight, 0, eye); // waiting, before it ever flew
+    for (let i = 0; i < 5 * fps; i++) trails.update(body, flight, 1 / fps, eye);
+    const p = trails.mesh.geometry.attributes.position, a = trails.mesh.geometry.attributes.alpha;
+    assert.ok([...p.array, ...a.array].every(Number.isFinite));
+    assert.ok(Math.abs(p.getX(0)) < 0.1 && Math.abs(p.getZ(0) - 2) < 0.1);
+    let far = 0, end = 1;
+    for (let i = 0; i < p.count; i++) if (a.getX(i) > 0 && p.getX(i) < far) [far, end] = [p.getX(i), a.getX(i)];
+    assert.ok(far < -15 && far > -18, `${fps} fps: ${far} m`);
+    assert.ok(end < 0.02, `${fps} fps: ends at ${end}`);
+  }
 });

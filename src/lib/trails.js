@@ -3,17 +3,18 @@
 // flies, for the turns to be seen drawn in it.
 import * as THREE from 'three';
 
-const POINTS = 44, LASTS_S = 1.15; // of each ribbon
+const POINTS = 84, LASTS_S = 2.2; // of each ribbon
 const DRIFT = 8; // m/s
 const THIN = 0.025, WIDE = 0.11; // m, half across: at the tip, at its end
 const LEVEL = 0.16, MOST = 0.75; // how white
+const NEAR_EYE = 3, FROM_EYE = 8; // m: gone before it would fill the view
 const FULL_ROLL = 0.6, FULL_CLIMB = 18; // rad, m/s: for the most
 
 export const strength = ({ roll, climb }) => LEVEL + (MOST - LEVEL) * Math.min(1, Math.hypot(roll / FULL_ROLL, climb / FULL_CLIMB));
 
 // tip: the right one's, in the plane's axes
 export function createTrails([x, y, z]) {
-  const ribbons = [z, -z].map((side) => ({ tip: new THREE.Vector3(x, y, side), points: [] })); // newest first: { at, age, strong }
+  const ribbons = [z, -z].map((side) => ({ tip: new THREE.Vector3(x, y, side), points: [], since: 0 })); // newest first: { at, age, strong }; s since one was left behind
   const count = POINTS * 2 * ribbons.length, position = new Float32Array(count * 3), alpha = new Float32Array(count), index = [];
   ribbons.forEach((_, r) => {
     for (let i = 0; i < POINTS - 1; i++) {
@@ -30,9 +31,8 @@ export function createTrails([x, y, z]) {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    // white, blue at its edges: to be seen over a pale map as over the sea
     vertexShader: 'attribute float alpha, edge; varying float a, e; void main() { a = alpha; e = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying float a, e; void main() { float s = abs(e); gl_FragColor = vec4(mix(vec3(1.0), vec3(0.30, 0.58, 0.82), smoothstep(0.35, 0.75, s)), a * (1.0 - smoothstep(0.75, 1.0, s))); }',
+    fragmentShader: 'varying float a, e; void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, a * (1.0 - smoothstep(0.5, 1.0, abs(e)))); }',
   }));
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
@@ -43,7 +43,9 @@ export function createTrails([x, y, z]) {
     update(body, flight, dt, eye) {
       const strong = strength(flight), back = DRIFT * dt;
       body.updateMatrixWorld();
-      ribbons.forEach(({ tip, points }, r) => {
+      ribbons.forEach((ribbon, r) => {
+        const { tip, points } = ribbon;
+        ribbon.since += dt;
         for (const p of points) {
           p.age += dt;
           p.at.x -= Math.cos(flight.heading) * back;
@@ -51,8 +53,11 @@ export function createTrails([x, y, z]) {
           p.at.y -= flight.climb * dt * DRIFT / flight.speed;
         }
         const now = tip.clone().applyMatrix4(body.matrixWorld);
-        if (dt && (!points[1] || points[1].age > LASTS_S / (POINTS - 2))) points.unshift({ at: now, age: 0, strong });
-        else if (points[0]) Object.assign(points[0], { at: now, age: 0, strong }); // the newest stays at the tip
+        if (dt && (points.length < 2 || ribbon.since > LASTS_S / (POINTS - 4))) {
+          points.unshift({ at: now, age: 0, strong });
+          ribbon.since = 0;
+        }
+        if (points[0]) Object.assign(points[0], { at: now, age: 0, strong }); // the newest stays at the tip
         while (points.length > POINTS || points.at(-1)?.age > LASTS_S) points.pop();
         for (let i = 0; i < POINTS; i++) {
           const o = (r * POINTS + i) * 2, p = points[Math.min(i, points.length - 1)];
@@ -62,7 +67,7 @@ export function createTrails([x, y, z]) {
           across.subVectors(p.at, eye).cross(along).setLength(half); // facing the eye
           p.at.clone().add(across).toArray(position, o * 3);
           p.at.clone().sub(across).toArray(position, o * 3 + 3);
-          alpha[o] = alpha[o + 1] = i < points.length ? p.strong * (1 - old) ** 1.5 : 0;
+          alpha[o] = alpha[o + 1] = i < points.length ? p.strong * (1 - old) ** 1.5 * Math.min(1, Math.max(0, (p.at.distanceTo(eye) - NEAR_EYE) / (FROM_EYE - NEAR_EYE))) : 0;
         }
       });
       shape.attributes.position.needsUpdate = shape.attributes.alpha.needsUpdate = true;
