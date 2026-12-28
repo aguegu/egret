@@ -36,6 +36,21 @@ test('every landmark named in both languages, and where the plane can go', () =>
   }
 });
 
+test('the roads\' names: Chinese, on a road, the main ones among them', () => {
+  const names = JSON.parse(readFileSync(new URL('../public/cities/fuzhou.names.json', import.meta.url))), px = (m) => Math.floor(((m + city.half) / (2 * city.half)) * city.picture);
+  assert.ok(names.length > 500);
+  for (const main of ['八一七南路', '五一中路', '解放大桥']) assert.ok(names.some(([n]) => n === main), main);
+  let on = 0;
+  for (const [name, x, z, dx, dz, size] of names) {
+    assert.match(name, /^[\p{Script=Han}\d]+$/u);
+    assert.ok(Math.abs(Math.hypot(dx, dz) - 1) < 0.01 && size > 0 && Math.max(Math.abs(x), Math.abs(z)) < city.half);
+    let road = false; // within a few metres
+    for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) road ||= [8, 9, 10].includes(city.ground[(px(z) + v) * city.picture + px(x) + u]);
+    on += road;
+  }
+  assert.ok(on > names.length * 0.95, `${on} of ${names.length}`);
+});
+
 test('laid flat as a map: nothing stands, the houses are printed, the river and the streets untouched', () => {
   const flat = flatten(city), top = createSkyline(flat), plots = flat.ground.reduce((n, k) => n + (k === 13), 0) / flat.ground.length;
   assert.ok(plots > 0.05 && plots < 0.4, `${plots}`);

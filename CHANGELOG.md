@@ -7,6 +7,8 @@ Newest first.
 - **The first real city: Fuzhou**, 11 km across, as a map laid on the ground:
   the Min River, streets, parks, the outlines of 52,379 buildings. Picked in
   the menu, under where to fly: Islands (still the first), Hills or Fuzhou.
+- **The roads' names**, 717 of them, printed along their roads, always the
+  right way up from the plane.
 - **Fuzhou's landmarks**, 11 of them: a sign over each, in Chinese and English,
   in photos too, and a dot on the map.
 - Far off, the city melts into mist, the sky's own colour: no horizon; the

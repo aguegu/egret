@@ -7,7 +7,8 @@ are made from:
 
 - [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
   contributors, ODbL 1.0, through [OpenFreeMap](https://openfreemap.org)'s
-  tiles, © [OpenMapTiles](https://openmaptiles.org): water, roads, parks.
+  tiles, © [OpenMapTiles](https://openmaptiles.org): water, roads and
+  their names, parks.
 - [Overture Maps Foundation](https://overturemaps.org), buildings, ODbL
   1.0; its outlines in East Asia by Qian Shi et al.,
   [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931),

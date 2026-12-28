@@ -1,6 +1,8 @@
 // A packed city drawn with Three.js: createCity() gives { object, update, dispose }.
 import * as THREE from 'three';
+import { AIR } from './air.js';
 import { groundAt } from './format.js';
+import { createNames } from './names.js';
 
 const MIST = 2600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
 const THICK = 0.55; // by the ground, of all; none over a flat map, to read it by
@@ -15,19 +17,6 @@ const TREE_HEIGHT = 1.25; // how much taller than wide
 const rgb = (hex) => new THREE.Color(hex);
 const list = (hexes) => hexes.map((h) => { const c = rgb(h); return new THREE.Vector3(c.r, c.g, c.b); });
 const one = (hex) => list([hex])[0];
-
-const AIR = /* glsl */`
-  uniform vec3 haze;
-  uniform vec2 focus;
-  uniform float reach, edge, thick;
-  varying vec3 at;
-  vec3 air(vec3 c) {
-    float d = length(at.xz - focus) / reach;
-    float far = smoothstep(0.2, 1.0, d);
-    float low = thick * smoothstep(0.12, 0.7, d) * exp(-max(at.y, 0.0) / 50.0); // thicker by the ground: roofs stand out of it
-    float out_ = smoothstep(edge - 900.0, edge - 150.0, max(abs(at.x), abs(at.z))); // mist where the city ends
-    return mix(c, haze, max(1.0 - (1.0 - far) * (1.0 - low), out_));
-  }`;
 
 function groundTextures(city, look) {
   const { ground, picture: n } = city;
@@ -284,11 +273,14 @@ export function createCity(city, look) {
   const object = new THREE.Group();
   const material = buildingMaterial(look, air);
   object.add(createGround(city, look, air));
+  const names = city.names && createNames(city.names, look, air);
+  if (names) object.add(names.mesh);
   if (city.trees.length) object.add(createTrees(city, look, air));
   const cells = city.cells.map((cell) => ({ ...cell, mesh: null }));
 
-  // x, z: what's looked at; all: every near cell now, not a few a frame
-  function update(time, x, z, all = false) {
+  // x, z: what's looked at; heading: which way, 0 along +x; all: every near cell now, not a few a frame
+  function update(time, x, z, heading, all = false) {
+    names?.turn(heading);
     air.clock.value = time;
     air.focus.value.set(x, z);
     const wanted = [];

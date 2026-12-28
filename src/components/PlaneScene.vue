@@ -232,7 +232,7 @@ function draw(now) {
     town.object.position.set(-flight.x, -flight.altitude, -flight.z);
     const [e, s] = toCity(flight.x + Math.cos(behind) * AHEAD, flight.z + Math.sin(behind) * AHEAD);
     if (outside) {
-      town.update(calm ? 0 : t, e, s);
+      town.update(calm ? 0 : t, e, s, behind - Math.PI / 2);
       signs.update(...toCity(flight.x, flight.z), flight.altitude, Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), canvas.value.clientHeight || 1);
     }
   }
