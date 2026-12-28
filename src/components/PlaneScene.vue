@@ -12,9 +12,10 @@ import { createLandmarks } from '../city/landmarks.js';
 import { toCity } from '../city/load.js';
 import { LOOKS } from '../city/looks.js';
 import { develop } from '../lib/photo.js';
-import { loadPlane } from '../lib/plane.js';
+import { loadPlane, TIP } from '../lib/plane.js';
 import { poseFlying, poseFrom, poseOf } from '../lib/pose.js';
 import { createLand, groundTexture } from '../lib/ground.js';
+import { createTrails } from '../lib/trails.js';
 import { createTrees } from '../lib/trees.js';
 import { seaTexture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
@@ -38,7 +39,9 @@ const CHASE_TURN = 3; // 1/s: the camera coming round behind it
 const FAR = 9000, HAZE_FROM = 500, HAZE_TO = 5500; // m
 const REACH = 2.5; // the plane's, whichever way it's turned, and some room
 const FLY = 30, MATCH = 12, GHOST_TURN = 5; // 1/s: how fast it goes to its pose
-const SPIN = 24; // the propeller, rad/s
+const SPIN = 9, SPIN_FAST = 70; // the propeller, rad/s: calibrating, flying
+const JUMP_M = 60;
+const STILL = { roll: 0, pitch: 0, turn: 0 };
 const GLIDE = 4; // 1/s: to its new place when the panel comes or goes
 const MATCHED = 0.16; // rad: the ghost gone into the plane
 const ROLL_S = 1.1, POP_S = 0.45, POP = 0.12;
@@ -69,7 +72,9 @@ camera.lookAt(0, 0, 0);
 const sun = new THREE.DirectionalLight('#fff3dc', 1.6), sky = new THREE.AmbientLight('#dfeaf5', 1.3);
 sun.position.set(-1, 3, 2);
 const body = new THREE.Group(); // the plane, popped and rolled
-scene.add(sun, sky, body);
+const trails = createTrails(TIP);
+let turned = 0, flownFrom = null;
+scene.add(sun, sky, body, trails.mesh);
 
 // the clouds, a few puffs each, all in one mesh; they stay where they are
 const cloudColour = new THREE.MeshLambertMaterial({ flatShading: true, transparent: true });
@@ -218,10 +223,12 @@ function draw(now) {
   if (roll < 1) body.rotateX(2 * Math.PI * (1 - Math.cos(Math.PI * roll)) / 2);
   body.scale.setScalar(1 + POP * Math.sin(Math.PI * pop));
   if (!calm) body.position.y = Math.sin(t * 1.3) * 0.05;
-  model.propeller.rotation.x = calm ? 0 : t * SPIN;
   model.ghost.visible = !!props.ghost && attitude.angleTo(model.ghost.quaternion) > MATCHED;
 
   inSpace += ((props.space ? 1 : 0) - inSpace) * (calm ? 1 : toward(CHANGE, dt));
+  if (!calm) turned += (SPIN_FAST + (SPIN - SPIN_FAST) * inSpace) * dt;
+  model.spin(turned, calm ? 0 : 1 - inSpace);
+  model.move(props.space ? STILL : flight);
   floor.visible = inSpace > 0.01;
   floor.material.uniforms.opacity.value = inSpace;
   const outside = inSpace < 0.99, fading = inSpace > 0.01, hills = props.place.key === 'hills';
@@ -288,6 +295,13 @@ function draw(now) {
     sparkColour.opacity = 1 - spark;
   }
   frameUp(dt);
+  trails.mesh.visible = !calm && inSpace < 0.01;
+  if (trails.mesh.visible) {
+    const jumped = flownFrom && Math.hypot(flight.x - flownFrom.x, flight.z - flownFrom.z) > JUMP_M; // begun again elsewhere
+    if (jumped) trails.clear();
+    trails.update(body, flight, flownFrom?.x === flight.x && flownFrom?.z === flight.z ? 0 : dt, camera.position);
+  } else trails.clear();
+  flownFrom = { x: flight.x, z: flight.z };
   renderer.render(scene, camera);
 }
 

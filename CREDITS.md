@@ -20,7 +20,8 @@ are made from:
 
 - The plane: [Airplane](https://poly.pizza/m/8VysVKMXN2J) by Poly by Google,
   CC BY, via [Poly Pizza](https://poly.pizza): `public/models/airplane.glb`,
-  as downloaded. The credit is also in the page's menu.
+  as downloaded; the page cuts its moving parts free and paints the ailerons.
+  The credit is also in the page's menu.
 - The music: “Taking a Bath And Jumping Into Bed” by Purrple Cat (*Nostalgia
   And Moving On*, 2019), from
   [OpenGameArt](https://opengameart.org/content/taking-a-bath-and-jumping-into-bed),

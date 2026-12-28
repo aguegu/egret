@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 0.10.0 (not released)
+
+- **The plane moves as a real one**: its propeller a blur, and its ailerons (new,
+  white), elevators and rudder turn with the hand.
+- **The air at the wing tips**: a ribbon from each, stronger in a turn or a climb.
+
 ## 0.9.0 (not released)
 
 - **The sound of flying**: the engine, its note rising in a climb and falling in
