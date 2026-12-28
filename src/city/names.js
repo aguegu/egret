@@ -1,4 +1,4 @@
-// The roads' names, printed on the ground along their roads, as on a paper
+// The names of the roads, the water and the peaks, printed on the ground, as on a paper
 // map: all in one mesh, each character upright as seen from behind the plane,
 // in a row on a road across the view, one under another on a road into it, the
 // way Chinese is. From <slug>.names.json (scripts/names.mjs).
@@ -47,8 +47,8 @@ function write(names) {
 
 export function createNames(list, look, air) {
   const { map, uvOf } = write(list.flatMap(([name]) => [...name]));
-  const position = [], along = [], offset = [], place = [], uv = [], index = [];
-  for (const [name, x, z, dx, dz, size] of list) {
+  const position = [], along = [], offset = [], place = [], kinds = [], uv = [], index = [];
+  for (const [name, x, z, dx, dz, size, kind] of list) {
     [...name].forEach((c, k, { length }) => {
       const [u0, v0, u1, v1, wide] = uvOf(c), w = (wide * size) / 2, h = ((ROW / FONT) * size) / 2, o = position.length / 3;
       for (const [a, b, u, v] of [[-w, -h, u0, v0], [w, -h, u1, v0], [w, h, u1, v1], [-w, h, u0, v1]]) {
@@ -56,6 +56,7 @@ export function createNames(list, look, air) {
         along.push(dx, dz);
         offset.push(a, b);
         place.push((k - (length - 1) / 2) * size);
+        kinds.push(kind);
         uv.push(u, v);
       }
       index.push(o, o + 1, o + 2, o, o + 2, o + 3);
@@ -66,6 +67,7 @@ export function createNames(list, look, air) {
   shape.setAttribute('along', new THREE.Float32BufferAttribute(along, 2));
   shape.setAttribute('offset', new THREE.Float32BufferAttribute(offset, 2));
   shape.setAttribute('place', new THREE.Float32BufferAttribute(place, 1));
+  shape.setAttribute('kind', new THREE.Float32BufferAttribute(kinds, 1));
   shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   shape.setIndex(index);
   const right = { value: new THREE.Vector2(1, 0) };
@@ -73,29 +75,35 @@ export function createNames(list, look, air) {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    uniforms: { ...air, map: { value: map }, right, ink: { value: new THREE.Color(look.ink) }, halo: { value: new THREE.Color(look.halo) } },
+    uniforms: { ...air, map: { value: map }, right, inks: { value: look.inks.map((c) => new THREE.Color(c)) }, halo: { value: new THREE.Color(look.halo) } },
     vertexShader: /* glsl */`
-      attribute vec2 along, offset; // the road's way; within the character
+      attribute vec2 along, offset; // the road's way, or 0, 0: across the view; within the character
+      attribute float kind;
+      uniform vec3 inks[3];
+      varying vec3 ink;
       attribute float place; // the character's, from the name's middle
       uniform vec2 right; // the camera's
       varying vec3 at;
       varying vec2 where;
       varying float turned;
       void main() {
-        float across = dot(along, right), into = dot(along, vec2(right.y, -right.x));
+        vec2 way = dot(along, along) > 0.0 ? along : right;
+        float across = dot(way, right), into = dot(way, vec2(right.y, -right.x));
         bool row = abs(across) > abs(into);
-        vec2 r = row ? along * sign(across) : vec2(-along.y, along.x) * sign(into); // the character's own right
+        vec2 r = row ? way * sign(across) : vec2(-way.y, way.x) * sign(into); // the character's own right
         vec2 up = vec2(r.y, -r.x);
         turned = smoothstep(0.0, 0.1, abs(abs(across) - abs(into))); // gone as it changes from one to the other
         at = position;
         at.xz += (row ? r : -up) * place + r * offset.x + up * offset.y;
+        ink = inks[int(kind + 0.5)];
         where = uv;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
       }`,
     fragmentShader: /* glsl */`
       ${AIR}
       uniform sampler2D map;
-      uniform vec3 ink, halo;
+      uniform vec3 halo;
+      varying vec3 ink;
       varying vec2 where;
       varying float turned;
       void main() {

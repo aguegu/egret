@@ -5,8 +5,8 @@ version at a time: 0.1.0 is the calibration, for an MPU-6050 (or MPU-6500) on a
 Dart over Bluetooth; 0.2.0 the plane flown by gyro and
 accelerometer, the menu, the timing meter; 0.3.0 the
 flight, its instruments, a sea with islands; 0.4.0 the
-mini map and photos; 0.5.0 hills; 0.6.0 Fuzhou,
-the first real city. A static single-page app, no
+mini map and photos; 0.5.0 hills; 0.6.0 the map
+of Fuzhou, the first real city, and online at https://egret.i2c.ninja. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (Fuzhou, the city maker, the flight) is on
@@ -27,7 +27,7 @@ before.
   flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`;
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
   `draw.js`, its landmarks by `landmarks.js`, its
-  roads' names by `names.js` (placed by `scripts/names.mjs`), `picture.js` for the map. Its axes are x east, z south; the
+  roads', water's and peaks' names by `names.js` (placed by `scripts/names.mjs`), `picture.js` for the map. Its axes are x east, z south; the
   scene's x north, z east (`toCity`). The city maker is on branch `dev`.
   Fuzhou is laid flat (`flat` in `place.js`, `flatten` in `load.js`), the
   owner's choice: its 3D buildings, heights guessed, looked weird.

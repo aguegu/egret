@@ -4,7 +4,7 @@
 export const LOOKS = {
   day: {
     haze: '#cfe9f7',
-    ink: '#5a4632',
+    inks: ['#5a4632', '#14639a', '#2f6b3a'],
     halo: '#fffdf5',
     ground: ['#e3dcc6', '#e9dfca', '#a9c98a', '#93bf7d', '#6fa06a', '#ecdcae', '#c9bfa8', '#c98f6b', '#f1e9d6', '#fbf7ec', '#fffdf5', '#a59c90', '#5fb7a4', '#cbb997'],
     walls: ['#fbf3e2', '#f3e2c8', '#e6e4dc', '#eccdb6', '#d7e0dc', '#f6ead6', '#dcc9b4', '#c9d8d6', '#f4efe6'],
@@ -18,7 +18,7 @@ export const LOOKS = {
   },
   night: {
     haze: '#22395a',
-    ink: '#ffe3ae',
+    inks: ['#ffe3ae', '#8fd0ff', '#a8e6ae'],
     halo: '#14263a',
     ground: ['#2c4356', '#30475a', '#264a4b', '#234848', '#1c3c40', '#4a5560', '#3a4a58', '#3d4656', '#54616b', '#8a7a5c', '#d0a45e', '#33414f', '#16384a', '#3f5870'],
     walls: ['#4a6076', '#465a70', '#50647a', '#4d586c', '#435b70', '#526478', '#46566a', '#3f586c', '#566476'],

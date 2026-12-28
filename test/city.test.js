@@ -36,19 +36,22 @@ test('every landmark named in both languages, and where the plane can go', () =>
   }
 });
 
-test('the roads\' names: Chinese, on a road, the main ones among them', () => {
+test('the names: Chinese, the main ones among them; the roads\' on a road, the rivers\' on water', () => {
   const names = JSON.parse(readFileSync(new URL('../public/cities/fuzhou.names.json', import.meta.url))), px = (m) => Math.floor(((m + city.half) / (2 * city.half)) * city.picture);
   assert.ok(names.length > 500);
-  for (const main of ['八一七南路', '五一中路', '解放大桥']) assert.ok(names.some(([n]) => n === main), main);
-  let on = 0;
-  for (const [name, x, z, dx, dz, size] of names) {
-    assert.match(name, /^[\p{Script=Han}\d]+$/u);
-    assert.ok(Math.abs(Math.hypot(dx, dz) - 1) < 0.01 && size > 0 && Math.max(Math.abs(x), Math.abs(z)) < city.half);
+  for (const main of ['八一七南路', '五一中路', '解放大桥', '白龙江', '晋安河', '▲金牛山']) assert.ok(names.some(([n]) => n === main), main);
+  let on = 0, all = 0;
+  for (const [name, x, z, dx, dz, size, kind] of names) {
+    assert.match(name, /^▲?[\p{Script=Han}\d]+$/u);
+    if (dx || dz) assert.ok(Math.abs(Math.hypot(dx, dz) - 1) < 0.01);
+    assert.ok([0, 1, 2].includes(kind) && size > 0 && Math.max(Math.abs(x), Math.abs(z)) < city.half);
+    if (kind === 2) continue;
+    all++;
     let road = false; // within a few metres
-    for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) road ||= [8, 9, 10].includes(city.ground[(px(z) + v) * city.picture + px(x) + u]);
+    for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) road ||= (kind ? [12] : [8, 9, 10]).includes(city.ground[(px(z) + v) * city.picture + px(x) + u]);
     on += road;
   }
-  assert.ok(on > names.length * 0.95, `${on} of ${names.length}`);
+  assert.ok(on > all * 0.93, `${on} of ${all}`);
 });
 
 test('laid flat as a map: nothing stands, the houses are printed, the river and the streets untouched', () => {

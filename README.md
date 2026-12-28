@@ -4,6 +4,8 @@ A plane over a sea with islands, over hills, or over the map of a real city, Fuz
 **flown by an MPU-6050 on a Dart**, over Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to
 dive. Made for kids: it can't crash or turn over.
 
+**Fly it: <https://egret.i2c.ninja>**
+
 Connect the Dart. The first time, match the white plane in six poses, and the
 page works out how far off the sensor reads; it's kept for the next time. It
 needs a browser with Web Bluetooth: Chrome or Edge, or Bluefy on an iPhone or
