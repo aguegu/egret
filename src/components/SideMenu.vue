@@ -9,6 +9,7 @@ import { ref } from 'vue';
 import { version } from '../../package.json';
 
 defineProps({ sensor: { type: String, default: '' }, actions: { type: Array, required: true }, switches: { type: Array, required: true }, places: { type: Array, required: true }, credits: { type: Array, default: () => [] } });
+const icon = `${import.meta.env.BASE_URL}favicon.svg`;
 const dialog = ref(null);
 const close = () => dialog.value.close();
 function pick(action) {
@@ -26,7 +27,7 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
   <dialog ref="dialog" class="menu bg-slate-900/95 text-white" aria-label="Menu" @click.self="close">
     <div class="flex min-h-full flex-col gap-1 p-3">
       <div class="mb-2 flex items-center gap-2">
-        <img src="/favicon.svg" alt="" class="h-8 w-8">
+        <img :src="icon" alt="" class="h-8 w-8">
         <span class="flex-1 text-lg font-black">Meshmass Egret</span>
         <button type="button" class="rounded-full p-2 leading-none hover:bg-white/10" aria-label="Close the menu" @click="close">✕</button>
       </div>

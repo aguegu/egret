@@ -46,6 +46,9 @@ before.
   (`/tmp/egret-perf.log`). `src/lib/host.js`: our own servers.
 - `scripts/smoke.mjs`: the headless browser check.
 
+- `.github/workflows/pages.yml`: a push to `main` publishes to GitHub Pages,
+  after lint, tests, build and smoke. Paths are relative (`base: './'`).
+
 ## Rules
 
 - **Kid-friendly, not a hard simulation.** The plane flies in a safe glass

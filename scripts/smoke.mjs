@@ -5,7 +5,7 @@
 // Two parts side by side, each its own browser storage: one calibrates and
 // flies, the other starts calibrated.
 //
-//   npm run build && npm run smoke
+//   npm run build && npm run smoke      (-- calibrate, or -- places: one part only)
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -269,8 +269,10 @@ async function partAndMeter() {
   await page.context().close(); // drawing no more, for the other part's sake
 }
 
+const PARTS = { calibrate: calibrateAndFly, places: partAndMeter };
+const parts = PARTS[process.argv[2]] ? [PARTS[process.argv[2]]] : Object.values(PARTS);
 try {
-  for (const { reason } of await Promise.allSettled([calibrateAndFly(), partAndMeter()])) if (reason) check(false, `stopped: ${reason.stack}`);
+  for (const { reason } of await Promise.allSettled(parts.map((part) => part()))) if (reason) check(false, `stopped: ${reason.stack}`);
 } finally {
   await browser.close();
   await new Promise((resolve) => server.httpServer.close(resolve));

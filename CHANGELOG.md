@@ -13,6 +13,7 @@ Newest first.
 - Far houses melt into mist, the sky's own colour: no horizon over the city.
 - The plane is lifted over houses as over hills, and turns back by itself
   where the city ends in mist.
+- On GitHub Pages: each release is published there, after every check.
 - The map data's credits: on the page, in the menu, on photos.
 
 ## 0.5.0 (2026-12-27)

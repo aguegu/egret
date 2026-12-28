@@ -34,6 +34,7 @@ const perfLogPlugin = {
 const PORT = 5180;
 
 export default defineConfig({
+  base: './', // at a domain's root, or in a folder of one (GitHub's own address)
   server: { port: PORT, strictPort: true },
   preview: { port: PORT, strictPort: true },
   plugins: [vue(), tailwindcss(), perfLogPlugin],

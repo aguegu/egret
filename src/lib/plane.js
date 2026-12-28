@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const FILE = '/models/airplane.glb';
+const FILE = `${import.meta.env.BASE_URL}models/airplane.glb`;
 const NOSE = 0.92; // x, in the model's own units
 const GLOW = 0.42; // how much of its own colour it keeps in the shade
 
