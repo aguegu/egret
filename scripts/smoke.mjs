@@ -265,6 +265,21 @@ async function partAndMeter() {
   check(streets.colours > 1000 && streets.sum !== wild.sum && /^\d+$/.test(String(await altitude())), `flying over it, its streets on the map: ${streets.colours} colours`);
   check(await page.getByText('© OpenStreetMap contributors, Overture Maps').isVisible(), 'the map data credited');
   await shot('fuzhou');
+  // started there: the scene itself drawn, not just the page's sky behind it
+  await page.reload();
+  await connect();
+  await page.waitForTimeout(3500);
+  const png = (await page.screenshot({ clip: { x: 0, y: 130, width: 360, height: 190 } })).toString('base64');
+  const seen = await page.evaluate(async (data) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const g = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, img.width, img.height).data, colours = new Set();
+    for (let i = 0; i < px.length; i += 4) colours.add(px[i] * 65536 + px[i + 1] * 256 + px[i + 2]);
+    return colours.size;
+  }, png);
+  check(seen > 1000, `Fuzhou kept, and drawn when started there: ${seen} colours`);
+  await shot('fuzhou-kept');
   check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await page.context().close(); // drawing no more, for the other part's sake
 }

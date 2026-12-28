@@ -251,7 +251,8 @@ function draw(now) {
     trees.moveTo(flight.x, flight.z);
     trees.mesh.visible = !fading;
   }
-  sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
+  // started over a city, the sea has no picture yet
+  if (sea.visible) sea.material.map.offset.set((flight.x / TILE_M) % 1, (-flight.z / TILE_M) % 1);
   clouds.visible = cloudShells.visible = outside;
   cloudColour.opacity = cloudDepth.opacity = 1 - inSpace;
   if (outside) {
@@ -341,7 +342,8 @@ function lay() {
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
 }
-watch(() => props.place, () => { if (!renderer) return;
+watch(() => props.place, () => {
+  if (!renderer) return;
   lay();
   resize();
 });
