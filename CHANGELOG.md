@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.8.0 (not released)
+## 0.8.0 (2026-12-28)
 
 - **Shanghai and Guangzhou**, in the menu beside Fuzhou: 11 km across each, with
   their metro, landmarks and names, down to the schools and the bus stops.
