@@ -2,13 +2,13 @@
 
 ## Map data
 
-The city files (`public/cities/*.city`), [ODbL 1.0](public/cities/LICENSE.md),
+The city files (`public/cities/`), [ODbL 1.0](public/cities/LICENSE.md),
 are made from:
 
 - [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
   contributors, ODbL 1.0, through [OpenFreeMap](https://openfreemap.org)'s
-  tiles, © [OpenMapTiles](https://openmaptiles.org): water, roads and
-  their names, parks.
+  tiles, © [OpenMapTiles](https://openmaptiles.org): water, roads, parks
+  and the names; through [Overpass](https://overpass-api.de): the metro.
 - [Overture Maps Foundation](https://overturemaps.org), buildings, ODbL
   1.0; its outlines in East Asia by Qian Shi et al.,
   [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931),

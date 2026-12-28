@@ -6,6 +6,10 @@ Newest first.
 
 - **The places and the parks named** on Fuzhou's map: the islands, villages
   and estates in purple, the parks in green. The roads' names in red.
+- **More names from near**: schools, hospitals, temples, museums,
+  bus stops, markets: small, and only round the plane.
+- **The metro**: lines 1, 2, 4, 5 and the 滨海快线 in their own colours, on
+  the mini map too, with their stations.
 - The map is sharper far off: houses and small streets show sooner, and the
   mist starts farther away.
 

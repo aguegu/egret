@@ -13,6 +13,7 @@ import { TILE_M } from '../lib/terrain.js';
 const props = defineProps({ place: { type: Object, required: true }, city: { type: Object, default: null } }); // lib/place.js's
 
 const ACROSS_M = 3200; // the map's width: some 35 s of flight ahead
+const METRO_M = 34; // a metro line's width on it
 const SMALL = 512, CITY = 1024; // px: the picture made this small once, not every frame
 
 const PLANE = 'M0-10c1 0 1.6 1.4 1.6 3.4V-3L11 .5v2.7L1.6 1.6V6L4.4 8v2L0 9l-4.4 1V8l2.8-2V1.6L-11 3.2V.5L-1.6-3v-3.6C-1.6-8.6-1-10 0-10z'; // from above
@@ -28,6 +29,17 @@ function draw() {
   const s = small.getContext('2d');
   s.imageSmoothingQuality = 'high';
   s.drawImage(props.city ? cityPicture(props.city) : props.place.key === 'hills' ? groundPicture() : seaPicture(), 0, 0, across, across);
+  s.setTransform(across / tile, 0, 0, across / tile, across / 2, across / 2); // m
+  s.lineWidth = METRO_M;
+  s.lineJoin = 'round';
+  for (const { colour, tracks } of props.city?.metro ?? []) {
+    s.strokeStyle = colour;
+    for (const t of tracks) {
+      s.beginPath();
+      for (let i = 0; i < t.length; i += 2) s.lineTo(t[i], t[i + 1]);
+      s.stroke();
+    }
+  }
   g = canvas.value.getContext('2d', { alpha: false });
   ground = g.createPattern(small, props.city ? 'no-repeat' : 'repeat');
 }

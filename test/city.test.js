@@ -37,15 +37,19 @@ test('every landmark named in both languages, and where the plane can go', () =>
 });
 
 test('the names: Chinese, the main ones among them; the roads\' on a road, the rivers\' on water', () => {
+  const metro = JSON.parse(readFileSync(new URL('../public/cities/fuzhou.metro.json', import.meta.url)));
+  assert.deepEqual(metro.map((l) => l.name), ['1号线', '2号线', '4号线', '5号线', '滨海快线']);
+  for (const { colour, tracks, stops } of metro) assert.ok(/^#[0-9a-f]{6}$/.test(colour) && tracks.length && stops.length && [...tracks.flat(), ...stops.flat()].every((m) => Math.abs(m) <= city.half));
   const names = JSON.parse(readFileSync(new URL('../public/cities/fuzhou.names.json', import.meta.url))), px = (m) => Math.floor(((m + city.half) / (2 * city.half)) * city.picture);
   assert.ok(names.length > 500);
-  for (const main of ['八一七南路', '五一中路', '解放大桥', '白龙江', '晋安河', '▲金牛山', '南台岛', '西湖公园']) assert.ok(names.some(([n]) => n === main), main);
+  for (const main of ['八一七南路', '五一中路', '解放大桥', '白龙江', '晋安河', '▲金牛山', '南台岛', '西湖公园', '福州东站', '东街口站', '1号线', '福建大剧院', '洪山桥公交站']) assert.ok(names.some(([n]) => n === main), main);
   assert.ok(!names.some(([n]) => /(区|街道|镇)$/.test(n) && /^(鼓楼|台江|仓山|晋安|洋中)/.test(n)), 'no districts');
+  assert.ok(!names.some(([n]) => /公安|派出所|警|监狱|解放军|政府/.test(n)), 'no police, no offices');
   let on = 0, all = 0;
   for (const [name, x, z, dx, dz, size, kind] of names) {
     assert.match(name, kind > 2 ? /\p{Script=Han}/u : /^▲?[\p{Script=Han}\d]+$/u);
     if (dx || dz) assert.ok(Math.abs(Math.hypot(dx, dz) - 1) < 0.01);
-    assert.ok([0, 1, 2, 3, 4].includes(kind) && size > 0 && Math.max(Math.abs(x), Math.abs(z)) < city.half);
+    assert.ok(kind >= 0 && kind <= 6 + metro.length && size > 0 && Math.max(Math.abs(x), Math.abs(z)) < city.half);
     if (kind >= 2) continue;
     all++;
     let road = false; // within a few metres

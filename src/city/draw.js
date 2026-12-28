@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { AIR } from './air.js';
 import { groundAt } from './format.js';
+import { createMetro, lineColour } from './metro.js';
 import { createNames } from './names.js';
 
 const MIST = 2600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
@@ -274,7 +275,8 @@ export function createCity(city, look) {
   const object = new THREE.Group();
   const material = buildingMaterial(look, air);
   object.add(createGround(city, look, air));
-  const names = city.names && createNames(city.names, look, air);
+  const names = city.names && createNames(city.names, [...look.inks, ...(city.metro ?? []).map((l) => lineColour(l.colour, look))], look.halo, air);
+  if (city.metro) object.add(createMetro(city.metro, look, air));
   if (names) object.add(names.mesh);
   if (city.trees.length) object.add(createTrees(city, look, air));
   const cells = city.cells.map((cell) => ({ ...cell, mesh: null }));

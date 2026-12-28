@@ -30,9 +30,10 @@ async function get(file) {
 }
 
 export async function loadCity(slug, flat) {
-  const [r, names] = await Promise.all([get(`${slug}.city`), get(`${slug}.names.json`).then((n) => n.json())]);
+  const json = (what) => get(`${slug}.${what}.json`).then((f) => f.json());
+  const [r, names, metro] = await Promise.all([get(`${slug}.city`), json('names'), json('metro')]);
   const whole = readCity(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
   const city = flat ? flatten(whole) : whole;
   const top = createSkyline(city);
-  return { ...city, names, top, below: (x, z) => top(...toCity(x, z)) };
+  return { ...city, names, metro, top, below: (x, z) => top(...toCity(x, z)) };
 }
