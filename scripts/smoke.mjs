@@ -2,10 +2,10 @@
 // the fake Dart (?fake), lets it go through the six positions, and checks the
 // values found are the ones it was made with, that they're kept over a
 // reload, and that no error is thrown. Screenshots to SHOTS (default /tmp).
-// Four parts side by side, each its own browser storage: one calibrates and
-// flies, two start calibrated, one is the live site's, going offline.
+// Five parts side by side, each its own browser storage: one calibrates and
+// flies, two start calibrated, one flies by the keyboard, one is the live site's, going offline.
 //
-//   npm run build && npm run smoke      (-- calibrate, places, cities or offline: one part only)
+//   npm run build && npm run smoke      (-- calibrate, places, cities, keys or offline: one part only)
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -349,6 +349,70 @@ async function cities() {
   await page.context().close(); // drawing no more, for the other part's sake
 }
 
+// no Dart, no calibration: the keyboard
+async function byKeyboard() {
+  const { page, errors, shot, card, menu, pick, goTo, soon, dials, altitude } = await open();
+  await page.goto(url);
+  await soon(page.locator('.mask'), 'hidden');
+  check(await soon(page.getByRole('button', { name: 'Fly with the keyboard' })), 'the card offers the keyboard');
+  const until = (what, arg) => page.waitForFunction(what, arg, { timeout: 15000 }).then(() => true, () => false);
+  const moved = ([from, way]) => (Number(document.querySelector('.instruments').innerText.match(/Altitude\s+(\d+)/)[1]) - from) * way > 5; // m
+  await page.keyboard.down('ArrowRight');
+  check(await soon(card, 'hidden') && await dials.isVisible(), 'an arrow key, and it flies');
+  await page.waitForTimeout(1200);
+  await shot('keys');
+  await page.keyboard.up('ArrowRight');
+  let was = await altitude();
+  await page.keyboard.down('w');
+  check(await until(moved, [was, 1]), 'W climbs');
+  await page.keyboard.up('w');
+  await page.waitForTimeout(1500);
+  was = await altitude();
+  await page.keyboard.down('ArrowDown');
+  check(await until(moved, [was, -1]), 'down goes down');
+  await page.keyboard.press('Space');
+  const paused = page.getByText('Paused', { exact: true });
+  check(await soon(paused), 'Space pauses');
+  await page.waitForTimeout(300);
+  was = await altitude();
+  await page.waitForTimeout(1000);
+  check(await altitude() === was, 'paused, the flight waits, a key held or not');
+  await shot('paused');
+  await page.keyboard.press('Space');
+  check(await soon(paused, 'hidden') && await until(moved, [was, -1]), 'and goes on after');
+  await page.keyboard.up('ArrowDown');
+  // the button last clicked isn't Space's to press
+  let photos = 0;
+  page.on('download', () => { photos++; });
+  const saving = page.waitForEvent('download', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Take a photo' }).click();
+  await saving;
+  await page.keyboard.press('Space');
+  check(await soon(paused), 'Space pauses after a photo too');
+  await page.waitForTimeout(1000);
+  check(photos === 1, 'and takes no other');
+  await page.getByRole('button', { name: 'Fly on' }).click();
+  check(await soon(paused, 'hidden'), 'a button to fly on');
+  await menu.click();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  check(await paused.isHidden(), 'in the menu the keys are the menu\'s');
+  await pick('Pause');
+  check(await soon(paused), 'paused from the menu');
+  check(await goTo('Hills') && await paused.isHidden() && await dials.isVisible(), 'elsewhere: flying on, by the keyboard still');
+  await pick('Back to the start');
+  check(await soon(card) && await dials.isHidden(), 'back to the start');
+  await page.getByRole('button', { name: 'Fly with the keyboard' }).click();
+  check(await soon(card, 'hidden'), 'and off again by the button');
+  await pick('Back to the start');
+  await page.getByRole('button', { name: 'Connect your Dart' }).click();
+  check(await soon(page.getByRole('heading', { name: 'Level' })), 'a Dart connected after');
+  await page.keyboard.press('ArrowLeft');
+  check(await card.isVisible() && await dials.isHidden(), 'the keys are nothing to its calibration');
+  check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.context().close();
+}
+
 // The service worker registers on the live site's name only (src/lib/pwa.js):
 // a server and a browser of its own, reached by that name; then the server's
 // stopped, so nothing at all can come from it.
@@ -406,7 +470,7 @@ async function offline() {
   }
 }
 
-const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities, offline };
+const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities, keys: byKeyboard, offline };
 const parts = PARTS[process.argv[2]] ? [PARTS[process.argv[2]]] : Object.values(PARTS);
 try {
   for (const { reason } of await Promise.allSettled(parts.map((part) => part()))) if (reason) check(false, `stopped: ${reason.stack}`);

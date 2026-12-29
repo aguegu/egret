@@ -73,11 +73,14 @@
   top: 4rem;
   left: 0.75rem;
 }
-/* "All set!": over the plane, in and out by itself (App.vue's CHEER_MS) */
-.cheer {
+/* over the plane: "Paused", and "All set!", in and out by itself (App.vue's CHEER_MS) */
+.cheer,
+.cheer-place {
   top: 16%;
   left: 0;
   width: 100%;
+}
+.cheer {
   animation: cheer 2.8s ease-out both;
 }
 @keyframes cheer {

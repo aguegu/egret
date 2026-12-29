@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 0.14.0 (not released yet)
+
+- **Flown by the keyboard too**, without a Dart: W A S D or the arrow keys, W
+  and up to climb. The Dart takes over once it's connected.
+- **Pause**: Space, or in the menu, with a Dart too.
+
 ## 0.13.0 (2026-12-29)
 
 - **Cherry trees in flower** among the hills: seven groves, each in a valley

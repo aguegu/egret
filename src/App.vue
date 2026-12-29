@@ -16,6 +16,7 @@ import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { fly, takeOff } from './lib/flight.js';
+import { createKeys, steers } from './lib/keys.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
@@ -58,15 +59,16 @@ const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45
 // for the scene, each frame: which way is up in the sensor's axes, and the
 // flight; the sensor gone, it waits where it is
 function aim(now) {
-  const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : sway(now / 1000);
-  if (!lost.value && !calibrating.value) fly(flight, up, (now - flownAt) / 1000, place.value.below, city.value?.half);
+  const waits = lost.value || calibrating.value || paused.value;
+  const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : byKeys.value ? keys.up(waits ? 0 : Math.min(0.1, (now - flownAt) / 1000)) : sway(now / 1000);
+  if (!waits) fly(flight, up, (now - flownAt) / 1000, place.value.below, city.value?.half);
   flownAt = now;
   if (flying.value) {
     instruments.value.show(flight);
     map.value.show(flight);
     if (city.value && visit(city.value.places, ...toCity(flight.x, flight.z))) playChime();
   }
-  soundFlight(flight, flying.value && !lost.value);
+  soundFlight(flight, flying.value && !waits);
   return { up, flight };
 }
 
@@ -103,10 +105,19 @@ const { state, failure, sensor, rate, lost, connect, disconnect } = useMpu((t, a
 const running = computed(() => state.value === 'running');
 const known = computed(() => !running.value && anyKept()); // calibrated, or skipped, before
 const calibrating = computed(() => running.value && !values.value);
-watch(running, () => { attitude.restart(); });
-const flying = computed(() => running.value && !!values.value);
-watch(flying, (on) => { if (on) flight = takeOff(place.value.start); });
+const byKeys = ref(false); // flown by the keyboard: no Dart
+watch(running, (on) => {
+  attitude.restart();
+  if (on) byKeys.value = false;
+});
+const flying = computed(() => (running.value ? !!values.value : byKeys.value));
+const paused = ref(false);
+watch(flying, (on) => {
+  paused.value = false;
+  if (on) flight = takeOff(place.value.start);
+});
 watch(place, (p) => { // elsewhere: from its start
+  paused.value = false;
   flight = takeOff(p.start);
   visit = createVisits();
 });
@@ -122,7 +133,7 @@ function cheer() {
   clearTimeout(cheerTimer);
   cheerTimer = setTimeout(() => { cheering.value = false; }, CHEER_MS);
 }
-const panelShown = computed(() => !running.value || !values.value || opened.value);
+const panelShown = computed(() => !flying.value || opened.value);
 
 const flash = ref(0); // photos taken: each new one flashes
 async function takePhoto() {
@@ -133,6 +144,31 @@ async function takePhoto() {
   flash.value++;
   const picture = await taking;
   if (picture) await keep(picture);
+}
+
+// the keys: flying without a Dart, and Space to pause with one too. The menu
+// open, or a shortcut of the browser's: not ours
+const keys = createKeys();
+const hasKeys = matchMedia('(any-hover: hover)').matches; // a mouse, so a keyboard: a phone isn't told of it
+function takeKeys() {
+  readySound();
+  keys.letGo();
+  byKeys.value = true;
+}
+function keyDown(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || masked.value || document.querySelector('dialog[open]')) return;
+  if (e.code === 'Space' && flying.value && !opened.value) {
+    e.preventDefault(); // nor press the button last clicked
+    if (!e.repeat) paused.value = !paused.value;
+  } else if (steers(e.code) && !running.value && state.value !== 'connecting') {
+    e.preventDefault();
+    if (!byKeys.value) takeKeys();
+    keys.press(e.code);
+  }
+}
+function keyUp(e) {
+  keys.release(e.code);
+  if (e.code === 'Space' && flying.value && !document.querySelector('dialog[open]')) e.preventDefault(); // Firefox presses it on this
 }
 
 function begin() {
@@ -168,6 +204,8 @@ function forget() {
 }
 
 const actions = computed(() => [
+  ...(flying.value && !paused.value ? [{ name: 'Pause', run: () => { paused.value = true; } }] : []),
+  ...(byKeys.value ? [{ name: 'Back to the start', run: () => { byKeys.value = false; } }] : []),
   ...(running.value && values.value && !values.value.skipped ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
   ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
   ...(running.value ? [{ name: 'Disconnect', run: disconnect }] : []),
@@ -199,11 +237,17 @@ onMounted(() => {
   watcher?.observe(panel.value);
   watcher?.observe(instruments.value.$el);
   addEventListener('resize', measure);
+  addEventListener('keydown', keyDown);
+  addEventListener('keyup', keyUp);
+  addEventListener('blur', keys.letGo);
 });
 onBeforeUnmount(() => {
   watcher?.disconnect();
   clearTimeout(cheerTimer);
   removeEventListener('resize', measure);
+  removeEventListener('keydown', keyDown);
+  removeEventListener('keyup', keyUp);
+  removeEventListener('blur', keys.letGo);
 });
 
 const total = (v) => Math.hypot(...v).toFixed(3);
@@ -241,6 +285,11 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
 
     <p v-if="city && !calibrating" class="absolute bottom-0.5 left-2 text-[0.65rem] text-white drop-shadow-[0_1px_1px_rgb(2_6_23/0.9)]"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ MAP_CREDIT }}</a></p>
 
+    <div v-if="paused" class="cheer-place absolute flex flex-col items-center gap-3">
+      <p class="text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">Paused</p>
+      <button type="button" class="rounded-full bg-amber-300 px-6 py-3 text-lg font-bold text-slate-950 hover:bg-amber-200" @click="paused = false">Fly on</button>
+    </div>
+
     <div v-if="flash" :key="flash" class="flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />
 
     <p v-if="cheering" class="cheer pointer-events-none absolute text-center text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">All set!</p>
@@ -256,8 +305,12 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
             {{ state === 'connecting' ? 'Connecting…' : 'Connect your Dart' }}
           </button>
           <p v-else class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
-            This browser has no Web Bluetooth. Use Chrome or Edge, or Bluefy on an iPhone or iPad.
+            This browser has no Web Bluetooth. For a Dart, use Chrome or Edge, or Bluefy on an iPhone or iPad.
           </p>
+          <template v-if="hasKeys">
+            <button type="button" :class="button" @click="takeKeys">Fly with the keyboard</button>
+            <p class="text-sm text-slate-200">W A S D or the arrow keys; Space to pause</p>
+          </template>
           <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="text-sm text-slate-200 underline hover:text-white">What's a Dart?</a>
         </template>
 

@@ -9,7 +9,8 @@ mini map and photos; 0.5.0 hills; 0.6.0 the map
 of Fuzhou, the first real city, and online at https://egret.i2c.ninja;
 0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou; 0.9.0 the sounds and
 the music; 0.10.0 the plane's moving parts, the air at its wing tips;
-0.11.0 the loading mask; 0.12.0 a PWA: installed, and offline; 0.13.0 cherry groves in the hills. A static single-page app, no
+0.11.0 the loading mask; 0.12.0 a PWA: installed, and offline; 0.13.0 cherry groves in the hills;
+0.14.0 the keyboard, and pause. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (3D Fuzhou, the flight) is on
@@ -53,6 +54,7 @@ before.
 - `src/lib/positions.js`: the six positions and a run through them;
   `calibration.js`: the fit (i2c.ninja's, as it is); `store.js`: the values
   kept in the browser, one set a sensor.
+- `src/lib/keys.js`: the keyboard as a hand holding a sensor, for who has no Dart.
 - `src/lib/dart.js`: a Dart over Bluetooth; `useMpu.js`: the sensor read;
   `fakeDart.js`: `?fake`, a Dart that turns through the positions by itself.
 - `src/components/PerfMeter.vue`, `src/lib/perf.js`: the timing meter
