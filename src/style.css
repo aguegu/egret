@@ -24,14 +24,14 @@
   color-scheme: dark;
 }
 
-/* the words over the scene: at the left of a wide screen, at the bottom of a
-   tall one (App.vue's measure() goes by the same) */
+/* the words over the scene: at the bottom left, over the map data's credit; the
+   plane keeps to its right on a wide screen, above it on a tall one (App.vue's
+   measure()) */
 .panel {
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
-  left: 50%;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: max(0.75rem, env(safe-area-inset-left));
   width: min(26rem, 100% - 1.5rem);
   max-height: 62%;
-  translate: -50% 0;
 }
 /* the instruments: at the bottom, in the middle */
 .instruments {
@@ -98,6 +98,64 @@
     display: none;
   }
 }
+/* over the page while a place comes (LoadingMask.vue, index.html) */
+.mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: linear-gradient(var(--color-sky-400), var(--color-sky-100));
+  color: var(--color-slate-950);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+  @variant dark {
+    background: linear-gradient(var(--color-slate-950), var(--color-sky-950));
+    color: white;
+  }
+}
+.mask-bird {
+  width: 6rem;
+  height: 6rem;
+  animation: bob 2s ease-in-out infinite alternate;
+}
+.mask-bar {
+  width: min(16rem, 70vw);
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgb(2 6 23 / 0.25);
+  @variant dark {
+    background: rgb(255 255 255 / 0.25);
+  }
+}
+.mask-bar > div {
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--color-amber-300);
+}
+.mask-unknown {
+  width: 35%;
+  animation: pass 1.4s ease-in-out infinite;
+}
+@keyframes bob {
+  from { transform: translateY(-0.4rem); }
+  to { transform: translateY(0.4rem); }
+}
+@keyframes pass {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(286%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mask-bird,
+  .mask-unknown {
+    animation: none;
+  }
+}
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.35s;
@@ -111,12 +169,8 @@
     width: clamp(6.75rem, 26vh, 12rem);
   }
   .panel {
-    top: calc(50% + 1.75rem); /* the middle of what's under the header */
-    bottom: auto;
-    left: max(0.75rem, env(safe-area-inset-left));
     width: clamp(19rem, 30vw, 24rem);
-    max-height: calc(100% - 4.5rem);
-    translate: 0 -50%;
+    max-height: calc(100% - 5.5rem); /* under the header */
   }
   .meter {
     top: auto;

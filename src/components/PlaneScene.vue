@@ -20,6 +20,7 @@ import { createTrees } from '../lib/trees.js';
 import { seaTexture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
 
+const emit = defineEmits(['drawn']); // the place now seen (or there's no 3D to see it in)
 const props = defineProps({
   ghost: { type: String, default: null }, // the position to match, '+x' .. '-z'
   aim: { type: Function, required: true }, // (now ms) { up: the way up in the sensor's axes, flight: lib/flight.js's }; asked each frame
@@ -156,6 +157,7 @@ sparks.frustumCulled = false;
 sparks.visible = false;
 scene.add(sparks);
 
+let unseen = 0, broken = false; // frames until a new place is surely on the screen; no 3D here
 let renderer = null, model = null, frame = 0, last = 0, gone = false;
 let inSpace = props.space ? 1 : 0; // eased
 let behind = 0; // rad: the heading the camera's behind, eased
@@ -303,6 +305,7 @@ function draw(now) {
   } else trails.clear();
   flownFrom = { x: flight.x, z: flight.z };
   renderer.render(scene, camera);
+  if (unseen && !--unseen) emit('drawn');
 }
 
 function light() {
@@ -339,6 +342,7 @@ function build() {
 // the flat islands or the hills, each made when first wanted; or a city
 const grounds = {};
 function lay() {
+  unseen = 2;
   build();
   if (props.city) return;
   const hills = props.place.key === 'hills', kind = hills ? 'hills' : 'flat';
@@ -357,6 +361,7 @@ function lay() {
   sea.material.needsUpdate = true;
 }
 watch(() => props.place, () => {
+  if (broken) emit('drawn');
   if (!renderer) return;
   lay();
   resize();
@@ -368,6 +373,8 @@ onMounted(async () => {
     if (gone) return;
     renderer = new THREE.WebGLRenderer({ canvas: canvas.value, antialias: true, alpha: true });
   } catch {
+    broken = true;
+    emit('drawn');
     return; // no 3D here: the words still say what to do
   }
   lay();

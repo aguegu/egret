@@ -10,9 +10,22 @@ async function get(file) {
   return r;
 }
 
-export async function loadCity(slug) {
+// a file's stream, telling how many bytes have come as they do
+function counted(r, tell) {
+  let come = 0;
+  return r.body.pipeThrough(new TransformStream({
+    transform(chunk, to) {
+      come += chunk.length;
+      tell(come);
+      to.enqueue(chunk);
+    },
+  }));
+}
+
+// tell(bytes): of the city's own file only, nearly all there is to fetch
+export async function loadCity(slug, tell) {
   const json = (what) => get(`${slug}.${what}.json`).then((f) => f.json());
   const [r, names, metro] = await Promise.all([get(`${slug}.city`), json('names'), json('metro')]);
-  const city = readCity(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+  const city = readCity(new Uint8Array(await new Response(counted(r, tell).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
   return { ...city, names, metro };
 }

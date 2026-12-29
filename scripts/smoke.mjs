@@ -48,11 +48,10 @@ async function open(seed) {
   };
   const goTo = async (name) => {
     await menu.click();
-    const there = page.getByRole('radio', { name });
+    const there = page.getByRole('radio', { name, includeHidden: true }); // picked, the menu closes
     await there.click();
     const came = await page.waitForFunction((e) => e.ariaChecked === 'true', await there.elementHandle(), { timeout: 20000 }).then(() => true, () => false);
-    await page.keyboard.press('Escape');
-    return came;
+    return came && soon(page.locator('.mask'), 'hidden');
   };
   const flip = async (name) => {
     await menu.click();
@@ -100,6 +99,7 @@ async function calibrateAndFly() {
   const { page, errors, connect, shot, card, menu, pick, soon, inSpace, gridSeen, map, mapNow, pose, dials, altitude } = await open();
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
+  check(await soon(page.locator('.mask'), 'hidden'), 'the loading mask goes once it\'s drawn');
   await shot('start');
   await connect();
   for (const [i, name] of ['Level', 'Upside down', 'Nose up', 'Nose down', 'Left wing up', 'Right wing up'].entries()) {
@@ -159,6 +159,7 @@ async function calibrateAndFly() {
   await shot('numbers');
   await page.reload();
   check(await soon(page.getByRole('heading', { name: 'Ready to fly' })), 'the start says no calibration is needed');
+  await soon(page.locator('.mask'), 'hidden');
   await shot('known');
   await connect();
   check(await soon(card, 'hidden'), 'kept over a reload: no card, straight to the sky');
@@ -261,7 +262,7 @@ async function partAndMeter() {
 }
 
 async function cities() {
-  const { page, errors, connect, shot, card, flip, goTo, soon, altitude, mapNow } = await open(SEED);
+  const { page, errors, connect, shot, card, menu, flip, goTo, soon, altitude, mapNow } = await open(SEED);
   await page.setViewportSize({ width: 360, height: 480 }); // small, as it's much to draw without a graphics card
   // to hear it: how loud, and the music's own player
   await page.addInitScript(() => {
@@ -294,6 +295,23 @@ async function cities() {
   await flip('Music');
   check(await plays(), 'the music again when switched on');
   const wild = await mapNow();
+  // held up on its way, then refused, then let through
+  let letGo;
+  const mask = page.locator('.mask'), held = new Promise((r) => { letGo = r; });
+  await page.route('**/fuzhou.city', async (route) => { await held; await route.abort(); });
+  await menu.click();
+  await page.getByRole('radio', { name: /Fuzhou/ }).click();
+  check(await soon(mask.getByText('Loading Fuzhou 福州…')) && await page.getByRole('dialog').isHidden(), 'a mask while Fuzhou is on its way, the menu gone');
+  await page.waitForTimeout(500);
+  await shot('loading');
+  letGo();
+  check(await soon(mask.getByText('Fuzhou 福州 didn\'t come')), 'it says so when it doesn\'t come');
+  await page.waitForTimeout(300);
+  await shot('not-come');
+  await mask.getByRole('button', { name: 'Stay over Islands' }).click();
+  check(await soon(mask, 'hidden'), 'and stays over the islands when asked');
+  await page.unroute('**/fuzhou.city');
+  errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_FAILED/.test(e))); // the one just refused
   check(await goTo(/Fuzhou/), 'Fuzhou comes when picked');
   await page.waitForTimeout(3000);
   const streets = await mapNow();

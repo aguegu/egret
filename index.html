@@ -18,7 +18,15 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- components/LoadingMask.vue's, until the page's code has come -->
+      <div class="mask">
+        <img src="/favicon.svg" alt="" class="mask-bird">
+        <p role="status">Loading…</p>
+        <div class="mask-bar"><div class="mask-unknown"></div></div>
+        <p class="h-5 text-sm"></p>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

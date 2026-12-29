@@ -17,6 +17,10 @@ const CITIES = {
 };
 const cities = Object.entries(CITIES).map(([slug, [named, lines]]) => ({ slug, named, lines, city: readCity(gunzipSync(read(`${slug}.city`))) }));
 
+test('the size told of each city is its file\'s', () => {
+  for (const { key, bytes } of PLACES.filter((p) => p.isCity)) assert.equal(bytes, read(`${key}.city`).length, key);
+});
+
 test('a city is read back as written', () => {
   const { ground, ...header } = readCity(writeCity({ name: '福州', picture: 2 }, Uint8Array.from([0, 9, 12, 13])));
   assert.deepEqual([header, [...ground]], [{ name: '福州', picture: 2 }, [0, 9, 12, 13]]);

@@ -1,11 +1,12 @@
 <script setup>
 // The calibration, played: connect a Dart, match the white plane in six
 // positions, keep the values for that sensor. The scene is the whole page;
-// the words are in a panel at its left (at the bottom of a tall screen), gone
+// the words are in a panel at its bottom left, gone
 // once it's done. Everything else is in the menu.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import FlightInstruments from './components/FlightInstruments.vue';
 import GapFrame from './components/GapFrame.vue';
+import LoadingMask from './components/LoadingMask.vue';
 import MiniMap from './components/MiniMap.vue';
 import PerfMeter from './components/PerfMeter.vue';
 import PlaneScene from './components/PlaneScene.vue';
@@ -18,7 +19,7 @@ import { fly, takeOff } from './lib/flight.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
-import { city, coming, failed, go, place, PLACES } from './lib/place.js';
+import { city, coming, failed, go, part, place, PLACES } from './lib/place.js';
 import { musicOn, play, playChime, readySound, soundFlight, soundOn, toggleMusic, toggleSound } from './lib/sound.js';
 import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
 import { useTheme } from './lib/theme.js';
@@ -110,6 +111,12 @@ watch(place, (p) => { // elsewhere: from its start
   visit = createVisits();
 });
 
+// a mask over the page until the place is there to see
+const drawn = ref(false);
+watch(place, () => { drawn.value = false; });
+const masked = computed(() => !drawn.value || !!coming.value || !!failed.value);
+const awaited = computed(() => PLACES.find((p) => p.key === (coming.value || failed.value)) ?? place.value);
+
 function cheer() {
   cheering.value = true;
   clearTimeout(cheerTimer);
@@ -175,8 +182,7 @@ const switches = computed(() => [
 const places = computed(() => PLACES.map(({ key, name }) => ({
   name,
   on: place.value.key === key,
-  pick: () => go(key),
-  note: coming.value === key ? 'coming…' : failed.value === key ? 'didn\'t come: try again' : '',
+  run: () => go(key),
 })));
 const MAP_CREDIT = '© OpenStreetMap contributors, Overture Maps';
 
@@ -212,16 +218,16 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
       ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :place="place" :city="city"
-      :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold"
+      :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold" @drawn="drawn = true"
     />
 
     <GapFrame v-if="lost" :chip="sensor.chip" />
 
-    <header ref="header" class="absolute inset-x-0 top-0 flex items-center gap-2 p-3">
+    <header ref="header" class="absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-3">
       <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" :places="places" :credits="city?.credits" />
       <div class="flex items-center gap-3 transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'">
         <span class="flex flex-col leading-none"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
-        <button type="button" class="rounded-full border-2 border-current p-2 hover:bg-white/25" aria-label="Take a photo" title="Take a photo" @click="takePhoto">
+        <button type="button" class="rounded-full border-2 border-current p-2 hover:bg-white/25 disabled:opacity-40" :disabled="masked" aria-label="Take a photo" title="Take a photo" @click="takePhoto">
           <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h3l1.5-2h6l1.5 2h3v9.5h-15z" /><circle cx="10" cy="11" r="3" /></svg>
         </button>
       </div>
@@ -294,6 +300,11 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
           </div>
         </template>
       </main>
+    </Transition>
+
+    <!-- under the header: the menu can still pick another place -->
+    <Transition name="fade">
+      <LoadingMask v-if="masked" :name="awaited.name" :part="part" :failed="!!failed" :stay="place.name" @again="go(failed)" @stay="failed = ''" />
     </Transition>
   </div>
 </template>

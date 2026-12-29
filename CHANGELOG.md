@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 0.11.0 (not released yet)
+
+- **Loading…**: a mask over the page while a place comes, with how much of a
+  city has been fetched, gone once it's drawn. If it doesn't come: try again,
+  or stay where you are.
+- Picking a place closes the menu.
+- **The card at the bottom left**, clear of the map data's credit.
+
 ## 0.10.0 (2026-12-28)
 
 - **The plane moves as a real one**: its propeller a blur, and its ailerons (new,
