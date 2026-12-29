@@ -105,7 +105,7 @@ Commit each. Keep a `CHANGELOG.md` in words a player understands.
 ## 7. Yours, and honestly so
 
 - Make your own name, player, colours and world. Don't copy Egret's.
-- Use only models, sounds and maps whose licence allows it, and credit them in a `CREDITS.md`. No licence means no. Good places: [Poly Pizza](https://poly.pizza) and [Kenney](https://kenney.nl); read each one's licence.
+- Use only models, sounds and maps whose licence allows it, and credit them in a `CREDITS.md`. No licence means no. **Read [`assets.md`](assets.md) before fetching any**: where to find models, sound effects and music, what each licence asks, and what's better made in code.
 - **This folder is MIT**, `tilt.js` too: use it in any game, keeping its notice.
 - **The rest of Egret is [PolyForm Noncommercial](https://github.com/aguegu/egret/blob/main/LICENSE)**: read it for ideas; copy from it only within that. [atiic](https://github.com/aguegu/atiic), the sensor's drivers, is MIT.
 - A map of a real place has its own terms (OpenStreetMap: credit, and share alike), and some countries regulate publishing maps. Ask the maker first.
