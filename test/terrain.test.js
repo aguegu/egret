@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groundAt, land, shape, SIDE, TILE_M, treeAt } from '../src/lib/terrain.js';
+import { groundAt, groves, inGrove, land, shape, SIDE, TILE_M, treeAt } from '../src/lib/terrain.js';
 
 test('the same land each time, sea and hills, repeating without a seam', () => {
   const h = land(), share = h.filter((v) => v > 0).length / h.length;
@@ -33,4 +33,18 @@ test('trees on much of the land, never in the sea nor on the beach', () => {
     }
   }
   assert.ok(trees > ground * 0.4 && trees < ground, `${trees} of ${ground}`);
+});
+
+test('a few cherry groves, well apart, each low with hills round it', () => {
+  const all = groves();
+  assert.equal(all.length, 7);
+  for (const { x, z } of all) {
+    const y = groundAt(x, z), round = Array.from({ length: 16 }, (_, k) => groundAt(x + 400 * Math.cos(k * Math.PI / 8), z + 400 * Math.sin(k * Math.PI / 8)));
+    assert.ok(y >= 8 && y <= 90 && Math.max(...round) > y + 80, `${x}, ${z}`);
+    assert.ok(inGrove(x, z) && inGrove(x + TILE_M, z - TILE_M));
+    assert.ok(all.every((g) => g.x === x && g.z === z || Math.hypot(g.x - x, g.z - z) > 1000));
+  }
+  let pink = 0, trees = 0;
+  for (let x = -2990; x < 3000; x += 20) for (let z = -2990; z < 3000; z += 20) if (treeAt(x, z, 0.5, inGrove(x, z))) { trees++; if (inGrove(x, z)) pink++; }
+  assert.ok(pink > 200 && pink < trees * 0.05, `${pink} of ${trees}`);
 });

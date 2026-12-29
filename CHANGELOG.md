@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 0.13.0 (not released yet)
+
+- **Cherry trees in flower** among the hills: seven groves, each in a valley
+  with hills round it, to be come upon. The map doesn't tell where.
+
 ## 0.12.1 (2026-12-29)
 
 - **A bluer sky** by day, and a clearer view: the mist begins further off.

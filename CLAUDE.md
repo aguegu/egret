@@ -9,7 +9,7 @@ mini map and photos; 0.5.0 hills; 0.6.0 the map
 of Fuzhou, the first real city, and online at https://egret.i2c.ninja;
 0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou; 0.9.0 the sounds and
 the music; 0.10.0 the plane's moving parts, the air at its wing tips;
-0.11.0 the loading mask; 0.12.0 a PWA: installed, and offline. A static single-page app, no
+0.11.0 the loading mask; 0.12.0 a PWA: installed, and offline; 0.13.0 cherry groves in the hills. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (3D Fuzhou, the flight) is on
@@ -27,7 +27,8 @@ before.
 - What's below, one picture for the world and `src/components/MiniMap.vue`:
   picked in the menu (`src/lib/place.js`): `src/lib/sea.js`, flat islands, the
   default look; or `src/lib/terrain.js`: hills, plain numbers for the
-  flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`;
+  flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`, among them
+  a few cherry groves in valleys, a surprise the map keeps to itself;
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
   `draw.js`, its landmarks by `landmarks.js`, its
   roads', water's, peaks', places' and parks' names by `names.js` (placed by `scripts/names.mjs`), the metro by `metro.js` (`scripts/metro.mjs`), `picture.js` for the map. Its axes are x east, z south; the

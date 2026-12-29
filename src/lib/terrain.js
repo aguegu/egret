@@ -83,12 +83,51 @@ export const woods = (u, w) => smooth(0.31, 0.38, patches(u, w, 14) * 0.7 + patc
 // bare rock, 0-1, by the slope: cliffs only
 export const rockiness = (slope) => smooth(1.9, 3.2, slope);
 
-// is there a tree at this place, and how tall: m, or 0
-export function treeAt(x, z, dice, h = land()) {
-  const ground = groundAt(x, z, h);
-  if (ground < 4) return 0;
+// The cherry groves, in flower: a few, each in a valley with hills round it, to
+// be come upon round a corner. The most sheltered places, well apart.
+const GROVES = 7, APART_M = 1100, LOOK_M = 100; // the places looked at, this far from one to the next
+const GROVE_M = [75, 125]; // from its middle to its edge
+const LOW = 8, HIGH = 90; // m above the sea
+const AROUND = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+const apart = (a, b) => Math.abs(a - b - TILE_M * Math.round((a - b) / TILE_M)); // along the square, over its seam too
+let planted = null;
+export function groves() {
+  if (planted) return planted;
+  const places = [];
+  for (let x = -TILE_M / 2; x < TILE_M / 2; x += LOOK_M) {
+    for (let z = -TILE_M / 2; z < TILE_M / 2; z += LOOK_M) {
+      const y = groundAt(x, z);
+      if (y < LOW || y > HIGH) continue;
+      const beside = AROUND.map(([c, s]) => Math.abs(groundAt(x + c * 60, z + s * 60) - y));
+      if (Math.max(...beside) > 35) continue; // too steep
+      const shelter = AROUND.reduce((sum, [c, s]) => sum + Math.max(...[200, 320, 440].map((r) => groundAt(x + c * r, z + s * r))) - y, 0) / AROUND.length;
+      places.push({ x, z, shelter });
+    }
+  }
+  places.sort((a, b) => b.shelter - a.shelter);
+  planted = [];
+  for (const { x, z } of places) {
+    if (planted.length === GROVES) break;
+    if (planted.every((g) => Math.hypot(apart(x, g.x), apart(z, g.z)) > APART_M)) planted.push({ x, z, across: mix(...GROVE_M, cellOf(x, z, TILE_M)) });
+  }
+  return planted;
+}
+// in one? its edge ragged
+export function inGrove(x, z) {
   const u = (((0.5 + x / TILE_M) % 1) + 1) % 1, w = (((0.5 + z / TILE_M) % 1) + 1) % 1;
-  if (woods(u, w) < 0.3 + dice * 0.6 && dice < 0.88) return 0; // in a clearing, one here and there
-  if (rockiness(Math.hypot(groundAt(x + 8, z, h) - ground, groundAt(x, z + 8, h) - ground) / 8) > 0.2) return 0;
+  return groves().some((g) => Math.hypot(apart(x, g.x), apart(z, g.z)) < g.across * (0.55 + 0.75 * patches(u, w, 90)));
+}
+
+export function isCliff(x, z) {
+  const y = groundAt(x, z);
+  return rockiness(Math.hypot(groundAt(x + 8, z) - y, groundAt(x, z + 8) - y) / 8) > 0.2;
+}
+
+// is there a tree at this place, and how tall: m, or 0
+export function treeAt(x, z, dice, cherry = false) {
+  if (groundAt(x, z) < 4) return 0;
+  const u = (((0.5 + x / TILE_M) % 1) + 1) % 1, w = (((0.5 + z / TILE_M) % 1) + 1) % 1;
+  if (!cherry && woods(u, w) < 0.3 + dice * 0.6 && dice < 0.88) return 0; // in a clearing, one here and there
+  if (isCliff(x, z)) return 0;
   return 15 + dice * 12;
 }

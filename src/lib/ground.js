@@ -2,7 +2,7 @@
 // shaded, for the world and the map; and its shape in blocks, fine near the
 // plane and simple far off.
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, RepeatWrapping } from 'three';
-import { land, patches, rockiness, SIDE, smooth, TILE_M, woods } from './terrain.js';
+import { groundAt, groves, inGrove, isCliff, land, patches, rockiness, SIDE, smooth, TILE_M, woods } from './terrain.js';
 
 const PX = 1024;
 // m above the sea: its colour, blended from one to the next
@@ -50,9 +50,33 @@ function paint() {
   return canvas;
 }
 
+// fallen petals under the cherries, on the world's own copy: the map doesn't
+// tell where they are
+const PETALS = [246, 176, 204], THICK = 0.6;
+function strewn(from) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PX;
+  const g = canvas.getContext('2d');
+  g.drawImage(from, 0, 0);
+  const image = g.getImageData(0, 0, PX, PX), out = image.data, m = TILE_M / PX;
+  for (const { x, z, across } of groves()) {
+    const ci = Math.round((x / TILE_M + 0.5) * PX), cj = Math.round((z / TILE_M + 0.5) * PX), r = Math.ceil(across * 1.3 / m);
+    for (let j = cj - r; j <= cj + r; j++) {
+      for (let i = ci - r; i <= ci + r; i++) {
+        const px = (i + 0.5) * m - TILE_M / 2, pz = (j + 0.5) * m - TILE_M / 2;
+        if (!inGrove(px, pz) || groundAt(px, pz) < 4 || isCliff(px, pz)) continue;
+        const o = (((j + PX) % PX) * PX + ((i + PX) % PX)) * 4;
+        for (let n = 0; n < 3; n++) out[o + n] += (PETALS[n] - out[o + n]) * THICK;
+      }
+    }
+  }
+  g.putImageData(image, 0, 0);
+  return canvas;
+}
+
 // uv for a place: (0.5 + x / TILE_M, 0.5 - z / TILE_M), a canvas's top being v = 1
 export function groundTexture() {
-  const map = new CanvasTexture(groundPicture());
+  const map = new CanvasTexture(strewn(groundPicture()));
   map.wrapS = map.wrapT = RepeatWrapping;
   map.minFilter = LinearMipmapLinearFilter;
   map.anisotropy = 2; // more costs a slow phone a third of its frames
