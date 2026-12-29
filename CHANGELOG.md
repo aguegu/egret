@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.12.0 (not released yet)
+## 0.12.0 (2026-12-29)
 
 - **Egret as an app**: it can be installed, with its own icon and no address
   bar.
