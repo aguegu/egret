@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.11.0 (not released yet)
+## 0.11.0 (2026-12-29)
 
 - **Loading…**: a mask over the page while a place comes, with how much of a
   city has been fetched, gone once it's drawn. If it doesn't come: try again,
