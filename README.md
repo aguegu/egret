@@ -34,9 +34,18 @@ with `tail -f /tmp/egret-perf.log`.
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 Credits: [CREDITS.md](CREDITS.md).
 
+## Make your own
+
+A game like this one, with your own player and world: a submarine, a dragon, a
+bee. [`skills/tilt-game`](skills/tilt-game/SKILL.md) tells a coding agent how,
+with a small starter for the sensor and the keyboard. Copy the folder to where
+your agent looks for skills (`.claude/skills/` for Claude Code), or give it the
+link, and say what you'd like to be.
+
 ## Licence
 
 The code: [PolyForm Noncommercial 1.0.0](LICENSE), as i2c.ninja. Free for any
 noncommercial use; for commercial use, write to <support@meshmass.com>. The
 plane model is Poly by Google's, CC BY. The city files:
-[ODbL 1.0](public/cities/LICENSE.md).
+[ODbL 1.0](public/cities/LICENSE.md). The skill, `skills/tilt-game/`:
+[MIT](skills/tilt-game/LICENSE).

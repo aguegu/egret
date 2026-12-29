@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 0.15.0 (not released yet)
+
+- **Make your own**: `skills/tilt-game/`, for a coding agent to make a game of
+  your own with, a submarine or a dragon: what making Egret taught, and a small
+  starter for the sensor and the keyboard. MIT, unlike the game.
+
 ## 0.14.0 (2026-12-29)
 
 - **Flown by the keyboard too**, without a Dart, from the menu: W A S D or the arrow keys,

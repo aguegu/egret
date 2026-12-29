@@ -61,6 +61,9 @@ before.
   (`?perf`, i2c.ninja's); `vite.config.js` keeps what it reports
   (`/tmp/egret-perf.log`). `src/lib/host.js`: our own servers.
 - `scripts/smoke.mjs`: the headless browser check.
+- `skills/tilt-game/`: for others and their coding agents, to make a game of
+  their own; MIT, so nothing of Egret's PolyForm code or others' goes in. It
+  stands alone (atiic from npm); `test/skill.test.js` tries its starter.
 
 - The PWA: `public/site.webmanifest`, `scripts/sw.mjs` (Workbox, after `vite
   build`: what's kept, and when), `src/lib/pwa.js` (on the live site only);
@@ -89,8 +92,8 @@ before.
   answer to each thing done. Numbers are there for who opens them.
 - Nothing from others without a licence that allows it; credits in
   `CREDITS.md`.
-- The licence: the code PolyForm Noncommercial 1.0.0; city files, when they
-  come, ODbL 1.0 (their map data's own).
+- The licence: the code PolyForm Noncommercial 1.0.0; city files
+  ODbL 1.0 (their map data's own); `skills/tilt-game/` MIT.
 - Note each change in `CHANGELOG.md`; the version in `package.json`.
 - Work on `next`; a release fast-forwards `main`. Releases only on the
   owner's go.
