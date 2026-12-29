@@ -4,7 +4,7 @@ import { AIR } from './air.js';
 import { createMetro, lineColour } from './metro.js';
 import { createNames } from './names.js';
 
-const MIST = 3600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
+const MIST = 4600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
 const FAR_PICTURE = 2048; // the ground's far-off copy, averaged and mipmapped
 
 const rgb = (hex) => new THREE.Color(hex);

@@ -37,7 +37,7 @@ const EYE = new THREE.Vector3(-4.9, 3.1, 4.2); // calibrating: behind it, to its
 const CHASE = new THREE.Vector3(-7, 1.7, 0); // flying: behind it, the horizon in view
 const CHASE_REACH = 4.4; // flying: more of the world round it
 const CHASE_TURN = 3; // 1/s: the camera coming round behind it
-const FAR = 9000, HAZE_FROM = 500, HAZE_TO = 5500; // m
+const FAR = 9000, HAZE_FROM = 1500, HAZE_TO = 5500; // m
 const REACH = 2.5; // the plane's, whichever way it's turned, and some room
 const FLY = 30, MATCH = 12, GHOST_TURN = 5; // 1/s: how fast it goes to its pose
 const SPIN = 9, SPIN_FAST = 70; // the propeller, rad/s: calibrating, flying
@@ -52,7 +52,8 @@ const CLOUDS = 90, PUFFS = 6, CLOUDS_M = 11000, CLOUD_LOW = 140, OVER_HILLS = 33
 const CLOUD_AHEAD = 0.5, CLOUD_ROOM = 400; // seen within 60 degrees of straight ahead, and this near (m) any way
 const MIST_FROM = 20, MIST_TO = 170, HAZED_FROM = 4200, HAZED_TO = 5400;
 const CITY_PIXELS = 4.2e6; // at most, over a city: a big sharp screen's 6.4 million were too many to keep 60 frames/s
-const CITY_MIST = 0.06; // how far up the sky a city's mist goes, 1 straight up
+const SKY_BLUE = 0.13; // how far up it's all blue, 1 straight up: the camera sees little higher
+const CITY_MIST = 0.02; // how far up the sky a city's mist goes, 1 straight up
 const AHEAD = 500; // m: the city's haze and drawn houses centre here
 const FLOOR = -2.8, FLOOR_SIZE = 160, CELL = 1, CELLS_A_BLOCK = 5; // m: under the plane however it's turned
 const FADE = 45; // m, past the plane: the grid's end
@@ -115,7 +116,7 @@ const dome = new THREE.Mesh(new THREE.SphereGeometry(FAR * 0.9, 24, 16), new THR
   side: THREE.BackSide,
   uniforms: { haze: { value: new THREE.Color() }, top: { value: new THREE.Color() }, mist: { value: 0 }, opacity: { value: 1 } },
   vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform vec3 haze, top; uniform float mist, opacity; varying vec3 way; void main() { gl_FragColor = vec4(mix(haze, top, smoothstep(mist, 0.4 + mist, normalize(way).y)), opacity); }',
+  fragmentShader: `uniform vec3 haze, top; uniform float mist, opacity; varying vec3 way; void main() { gl_FragColor = vec4(mix(haze, top, smoothstep(mist, ${SKY_BLUE.toFixed(2)} + mist, normalize(way).y)), opacity); }`,
 }));
 dome.renderOrder = -3;
 scene.add(sea, dome);
@@ -316,8 +317,8 @@ function light() {
   land?.material.color.copy(sea.material.color);
   trees?.mesh.material.color.copy(sea.material.color);
   const { haze, top } = dome.material.uniforms;
-  haze.value.set(props.dark ? '#22395a' : '#cfe9f7');
-  top.value.set(props.dark ? '#030818' : '#1d9bea');
+  haze.value.set(props.dark ? '#22395a' : '#a6d8f8');
+  top.value.set(props.dark ? '#030818' : '#1a8fe6');
   scene.fog.color.copy(haze.value);
 }
 watch(() => props.dark, light, { immediate: true });

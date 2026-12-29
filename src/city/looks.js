@@ -3,7 +3,7 @@
 // rail, water, plot); the haze is the scene's (components/PlaneScene.vue).
 export const LOOKS = {
   day: {
-    haze: '#cfe9f7',
+    haze: '#a6d8f8',
     inks: ['#a63d1c', '#14639a', '#2f6b3a', '#7a3f6d', '#2f7a34', '#34495e', '#16202b'],
     lines: 0,
     halo: '#fffdf5',

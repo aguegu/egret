@@ -6,7 +6,7 @@ export const AIR = /* glsl */`
   varying vec3 at;
   float misty() {
     float d = length(at.xz - focus) / reach;
-    float far = smoothstep(0.2, 1.0, d);
+    float far = smoothstep(0.3, 1.0, d);
     float out_ = smoothstep(edge - 900.0, edge - 150.0, max(abs(at.x), abs(at.z))); // mist where the city ends
     return max(far, out_);
   }

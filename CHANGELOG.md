@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 0.12.1 (not released yet)
+
+- **A bluer sky** by day, and a clearer view: the mist begins further off.
+
 ## 0.12.0 (2026-12-29)
 
 - **Egret as an app**: it can be installed, with its own icon and no address
