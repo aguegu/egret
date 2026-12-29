@@ -258,6 +258,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
           <p v-else class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
             This browser has no Web Bluetooth. Use Chrome or Edge, or Bluefy on an iPhone or iPad.
           </p>
+          <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="text-sm text-slate-200 underline hover:text-white">What's a Dart?</a>
         </template>
 
         <template v-else-if="values">

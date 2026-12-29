@@ -2,10 +2,14 @@
 
 Newest first.
 
-## 0.13.0 (not released yet)
+## 0.13.0 (2026-12-29)
 
 - **Cherry trees in flower** among the hills: seven groves, each in a valley
   with hills round it, to be come upon. The map doesn't tell where.
+- **What's a Dart?** A link to its page on i2c.ninja, on the first card and in
+  the menu.
+- **A link to Egret on GitHub** in the menu; the menu's links open in a new tab,
+  so a flight isn't left.
 
 ## 0.12.1 (2026-12-29)
 

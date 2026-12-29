@@ -48,10 +48,10 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
         </span>
       </button>
       <p class="mt-auto px-3 pt-6 text-xs leading-relaxed text-slate-300">
-        Version {{ version }}<br>
-        Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
-        Music: <a href="https://opengameart.org/content/taking-a-bath-and-jumping-into-bed" class="underline">Taking a Bath And Jumping Into Bed</a> by Purrple Cat, <a href="https://creativecommons.org/licenses/by/4.0/" class="underline">CC BY 4.0</a>, converted to MP3<br>
-        Drivers: <a href="https://github.com/aguegu/atiic" class="underline">atiic</a>
+        Version {{ version }} · <a href="https://github.com/aguegu/egret" target="_blank" rel="noopener" class="underline">Egret on GitHub</a> · <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="underline">The Dart</a><br>
+        Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" target="_blank" rel="noopener" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
+        Music: <a href="https://opengameart.org/content/taking-a-bath-and-jumping-into-bed" target="_blank" rel="noopener" class="underline">Taking a Bath And Jumping Into Bed</a> by Purrple Cat, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline">CC BY 4.0</a>, converted to MP3<br>
+        Drivers: <a href="https://github.com/aguegu/atiic" target="_blank" rel="noopener" class="underline">atiic</a>
         <template v-for="c in credits" :key="c"><br>{{ c }}</template>
       </p>
     </div>

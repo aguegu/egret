@@ -100,6 +100,7 @@ async function calibrateAndFly() {
   await page.goto(url);
   check(await page.title() === 'Meshmass Egret', 'its name in the title');
   check(await soon(page.locator('.mask'), 'hidden'), 'the loading mask goes once it\'s drawn');
+  check(await page.getByRole('link', { name: 'What\'s a Dart?' }).getAttribute('href') === 'https://i2c.ninja/dart', 'the card tells what a Dart is');
   await shot('start');
   await connect();
   for (const [i, name] of ['Level', 'Upside down', 'Nose up', 'Nose down', 'Left wing up', 'Right wing up'].entries()) {
@@ -149,6 +150,7 @@ async function calibrateAndFly() {
   check(/^egret-[\d-]+\.png$/.test(saved.suggestedFilename()) && picture.whole && picture.orange > 200 && picture.brown > 1000, `a photo saved, the plane and the instruments in it: ${saved.suggestedFilename()}`);
   await menu.click();
   await page.waitForTimeout(500);
+  check(await page.getByRole('link', { name: 'Egret on GitHub' }).getAttribute('href') === 'https://github.com/aguegu/egret', 'the menu links to GitHub');
   await shot('menu');
   await page.keyboard.press('Escape');
   await pick(NUMBERS);
