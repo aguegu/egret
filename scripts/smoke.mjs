@@ -151,6 +151,7 @@ async function calibrateAndFly() {
   await menu.click();
   await page.waitForTimeout(500);
   check(await page.getByRole('link', { name: 'Egret on GitHub' }).getAttribute('href') === 'https://github.com/aguegu/egret', 'the menu links to GitHub');
+  check(await page.getByRole('link', { name: /Make your own game/ }).getAttribute('href') === 'https://github.com/aguegu/egret/blob/main/skills/tilt-game/SKILL.md', 'and to making your own');
   await shot('menu');
   await page.keyboard.press('Escape');
   await pick(NUMBERS);

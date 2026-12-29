@@ -49,7 +49,8 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
           <span class="block h-5 w-5 rounded-full bg-white shadow transition-transform" :class="{ 'translate-x-4': s.on }" />
         </span>
       </button>
-      <p class="mt-auto px-3 pt-6 text-xs leading-relaxed text-slate-300">
+      <a href="https://github.com/aguegu/egret/blob/main/skills/tilt-game/SKILL.md" target="_blank" rel="noopener" :class="row" class="mt-auto"><span>Make your own game<span class="mt-1 block text-sm font-normal text-slate-300">a submarine, a dragon… with your coding agent</span></span></a>
+      <p class="px-3 pt-3 text-xs leading-relaxed text-slate-300">
         Version {{ version }} · <a href="https://github.com/aguegu/egret" target="_blank" rel="noopener" class="underline">Egret on GitHub</a> · <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="underline">The Dart</a><br>
         Plane: <a href="https://poly.pizza/m/8VysVKMXN2J" target="_blank" rel="noopener" class="underline">Airplane</a> by Poly by Google, CC BY, via Poly Pizza<br>
         Music: <a href="https://opengameart.org/content/taking-a-bath-and-jumping-into-bed" target="_blank" rel="noopener" class="underline">Taking a Bath And Jumping Into Bed</a> by Purrple Cat, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline">CC BY 4.0</a>, converted to MP3<br>

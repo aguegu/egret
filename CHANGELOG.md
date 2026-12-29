@@ -6,7 +6,7 @@ Newest first.
 
 - **Make your own**: `skills/tilt-game/`, for a coding agent to make a game of
   your own with, a submarine or a dragon: what making Egret taught, and a small
-  starter for the sensor and the keyboard. MIT, unlike the game.
+  starter for the sensor and the keyboard. MIT, unlike the game. In the menu too.
 
 ## 0.14.0 (2026-12-29)
 
