@@ -3,6 +3,7 @@
 // kind switched in the menu. All quiet while the page is hidden.
 import { ref } from 'vue';
 import { createFlightSound } from './flightSound.js';
+import { keepWhole } from './pwa.js';
 
 const KEY = 'egret/sound', MUSIC_KEY = 'egret/music';
 const TUNES = { photo: [[1760, 0], [1320, 0.06]], recorded: [[660, 0], [990, 0.09]], done: [[523, 0], [659, 0.11], [784, 0.22], [1047, 0.33]] }; // [Hz, s]
@@ -55,6 +56,7 @@ export function readySound() {
     context = new AudioContext();
     const tune = new Audio(file('music'));
     tune.loop = true;
+    tune.addEventListener('playing', () => { keepWhole(tune.src).catch(() => {}); }, { once: true }); // for offline
     flightSound = createFlightSound(context, tune);
     fetch(file('coin')).then((r) => r.arrayBuffer()).then((b) => context.decodeAudioData(b)).then((b) => { chime = b; }).catch(() => {}); // none, then
     document.addEventListener('visibilitychange', hush);

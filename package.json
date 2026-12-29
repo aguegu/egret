@@ -1,13 +1,13 @@
 {
   "name": "egret",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Calibrate an MPU-6050 on a Dart, over Bluetooth, in the browser",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/sw.mjs",
     "preview": "vite preview",
     "lint": "eslint",
     "test": "node --test \"test/*.test.js\"",
@@ -32,6 +32,12 @@
     "pmtiles": "^4.5.0",
     "pngjs": "^7.0.0",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "workbox-build": "7.4.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "15.0.18"
+    }
   }
 }

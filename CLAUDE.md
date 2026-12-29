@@ -8,7 +8,8 @@ flight, its instruments, a sea with islands; 0.4.0 the
 mini map and photos; 0.5.0 hills; 0.6.0 the map
 of Fuzhou, the first real city, and online at https://egret.i2c.ninja;
 0.7.0 the metro and many more names; 0.8.0 Shanghai and Guangzhou; 0.9.0 the sounds and
-the music; 0.10.0 the plane's moving parts, the air at its wing tips. A static single-page app, no
+the music; 0.10.0 the plane's moving parts, the air at its wing tips;
+0.11.0 the loading mask; 0.12.0 a PWA: installed, and offline. A static single-page app, no
 server. Vue, Tailwind, Vite, Three.js; drivers from atiic.
 
 The first draft of the whole game (3D Fuzhou, the flight) is on
@@ -58,6 +59,9 @@ before.
   (`/tmp/egret-perf.log`). `src/lib/host.js`: our own servers.
 - `scripts/smoke.mjs`: the headless browser check.
 
+- The PWA: `public/site.webmanifest`, `scripts/sw.mjs` (Workbox, after `vite
+  build`: what's kept, and when), `src/lib/pwa.js` (on the live site only);
+  `scripts/icons.py` makes its icons from `public/favicon.svg`.
 - `.github/workflows/pages.yml`: a push to `main` publishes to GitHub Pages,
   after lint, tests, build and smoke. Paths are relative (`base: './'`).
 

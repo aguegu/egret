@@ -2,10 +2,10 @@
 // the fake Dart (?fake), lets it go through the six positions, and checks the
 // values found are the ones it was made with, that they're kept over a
 // reload, and that no error is thrown. Screenshots to SHOTS (default /tmp).
-// Three parts side by side, each its own browser storage: one calibrates and
-// flies, the others start calibrated.
+// Four parts side by side, each its own browser storage: one calibrates and
+// flies, two start calibrated, one is the live site's, going offline.
 //
-//   npm run build && npm run smoke      (-- calibrate, places or cities: one part only)
+//   npm run build && npm run smoke      (-- calibrate, places, cities or offline: one part only)
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -347,7 +347,62 @@ async function cities() {
   await page.context().close(); // drawing no more, for the other part's sake
 }
 
-const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities };
+// The service worker registers on the live site's name only (src/lib/pwa.js):
+// a server and a browser of its own, reached by that name; then the server's
+// stopped, so nothing at all can come from it.
+async function offline() {
+  const LIVE = 'egret.i2c.ninja';
+  const live = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: false, allowedHosts: [LIVE] }, logLevel: 'silent' });
+  const site = `http://${LIVE}:${live.httpServer.address().port}`;
+  const own = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--host-resolver-rules=MAP ${LIVE} 127.0.0.1`, `--unsafely-treat-insecure-origin-as-secure=${site}`] });
+  try {
+    const page = await own.newPage({ viewport: { width: 360, height: 480 } }), errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const mask = page.locator('.mask'), soon = (what, state = 'visible') => what.waitFor({ state, timeout: 30000 }).then(() => true, () => false);
+    const credit = page.getByRole('link', { name: '© OpenStreetMap contributors' }); // over a city
+    const pick = async (name) => {
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.getByRole('radio', { name }).click();
+    };
+    await page.goto(`${site}/`);
+    check(await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 20000 }).then(() => true, () => false), 'the service worker takes the page');
+    const wanted = await page.evaluate(async () => {
+      const at = document.querySelector('link[rel=manifest]').href, m = await (await fetch(at)).json();
+      const icons = await Promise.all(m.icons.map(async (i) => { const b = await createImageBitmap(await (await fetch(new URL(i.src, at))).blob()); return `${b.width}x${b.height}` === i.sizes; }));
+      return { name: m.name, icons };
+    });
+    check(wanted.name === 'Meshmass Egret' && wanted.icons.length === 3 && wanted.icons.every(Boolean), 'its manifest, and the icons it tells of');
+    await soon(mask, 'hidden');
+    await pick(/Shanghai/);
+    check(await soon(credit) && await soon(mask, 'hidden'), 'Shanghai visited, online');
+    const whole = await page.evaluate(async () => (await (await fetch('sounds/music.mp3')).arrayBuffer()).byteLength); // as keepWhole() does once it plays
+    await page.waitForTimeout(500);
+    await new Promise((done) => {
+      live.httpServer.close(done);
+      live.httpServer.closeAllConnections();
+    });
+    await page.reload();
+    check(await soon(page.getByRole('heading', { name: 'Pre-flight check' })) && await soon(credit) && await soon(mask, 'hidden'), 'offline: it opens, over Shanghai as it was left');
+    await page.screenshot({ path: `${SHOTS}/egret-offline.png` });
+    const piece = await page.evaluate(async () => {
+      const r = await fetch('sounds/music.mp3', { headers: { range: 'bytes=1000-1999' } });
+      return { status: r.status, size: (await r.arrayBuffer()).byteLength };
+    });
+    check(whole > 1e6 && piece.status === 206 && piece.size === 1000, 'offline: the music, in parts as a player asks for it');
+    await pick(/Guangzhou/);
+    check(await soon(mask.getByText('Guangzhou 广州 didn\'t come')), 'offline: a city never visited can\'t come, and it says so');
+    await mask.getByRole('button', { name: 'Stay over' }).click();
+    await soon(mask, 'hidden');
+    await pick('Hills');
+    check(await soon(credit, 'hidden') && await soon(mask, 'hidden'), 'offline: the hills');
+    check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  } finally {
+    await own.close();
+    if (live.httpServer.listening) await new Promise((done) => live.httpServer.close(done));
+  }
+}
+
+const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities, offline };
 const parts = PARTS[process.argv[2]] ? [PARTS[process.argv[2]]] : Object.values(PARTS);
 try {
   for (const { reason } of await Promise.allSettled(parts.map((part) => part()))) if (reason) check(false, `stopped: ${reason.stack}`);

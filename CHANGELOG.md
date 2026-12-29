@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 0.12.0 (not released yet)
+
+- **Egret as an app**: it can be installed, with its own icon and no address
+  bar.
+- **It opens offline**, once visited: the islands and the hills at once, a city
+  once it's been flown over, the music once it's been played.
+- A new version comes by itself the next time it's opened, never in a flight.
+
 ## 0.11.0 (2026-12-29)
 
 - **Loading…**: a mask over the page while a place comes, with how much of a
