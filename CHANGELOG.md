@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.15.0 (not released yet)
+## 0.15.0 (2026-12-29)
 
 - **Make your own**: `skills/tilt-game/`, for a coding agent to make a game of
   your own with, a submarine or a dragon: what making Egret taught, and a small
