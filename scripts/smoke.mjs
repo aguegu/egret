@@ -366,6 +366,8 @@ async function offline() {
     };
     await page.goto(`${site}/`);
     check(await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 20000 }).then(() => true, () => false), 'the service worker takes the page');
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    check(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL) === `${site}/sw.js?v=${version}`, 'this release\'s own');
     const wanted = await page.evaluate(async () => {
       const at = document.querySelector('link[rel=manifest]').href, m = await (await fetch(at)).json();
       const icons = await Promise.all(m.icons.map(async (i) => { const b = await createImageBitmap(await (await fetch(new URL(i.src, at))).blob()); return `${b.width}x${b.height}` === i.sizes; }));

@@ -5,10 +5,12 @@ import { ownHost } from './host.js';
 
 const worker = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
 
-export function registerWorker() {
+// its address has the version in it: Cloudflare, before the live site, may keep
+// a file for hours, and would give the last release's
+export function registerWorker(version) {
   if (!import.meta.env.PROD || !worker) return;
   if (ownHost) worker.getRegistrations().then((all) => all.forEach((r) => r.unregister())).catch(() => {});
-  else worker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}); // not to be had: online only, then
+  else worker.register(`${import.meta.env.BASE_URL}sw.js?v=${version}`).catch(() => {}); // not to be had: online only, then
 }
 
 // a file played in parts isn't kept by itself: asked for whole, once

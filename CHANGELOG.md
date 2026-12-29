@@ -2,9 +2,10 @@
 
 Newest first.
 
-## 0.12.1 (not released yet)
+## 0.12.1 (2026-12-29)
 
 - **A bluer sky** by day, and a clearer view: the mist begins further off.
+- Offline, each release's own files from the start, never the last one's.
 
 ## 0.12.0 (2026-12-29)
 
