@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 0.14.0 (not released yet)
+## 0.14.0 (2026-12-29)
 
 - **Flown by the keyboard too**, without a Dart, from the menu: W A S D or the arrow keys,
   as a plane's stick: back (S, down) to climb, forward (W, up) to dive. On another layout, the keys in the same places: the menu
