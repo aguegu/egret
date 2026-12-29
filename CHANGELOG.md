@@ -4,10 +4,11 @@ Newest first.
 
 ## 0.14.0 (not released yet)
 
-- **Flown by the keyboard too**, without a Dart: W A S D or the arrow keys, W
-  and up to climb. On another layout, the keys in the same places: the card
+- **Flown by the keyboard too**, without a Dart, from the menu: W A S D or the arrow keys,
+  as a plane's stick: back (S, down) to climb, forward (W, up) to dive. On another layout, the keys in the same places: the menu
   shows their own letters (Dvorak: , A O E). The Dart takes over once it's connected.
-- **Pause**: Space, or in the menu, with a Dart too.
+- **Pause**: Space, or in the menu, with a Dart too. By the keyboard, it's also
+  the way back to the start.
 
 ## 0.13.0 (2026-12-29)
 

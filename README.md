@@ -6,7 +6,7 @@ Bluetooth, in the browser: lean it to turn, nose up to climb, nose down to dive.
 
 **Fly it: <https://egret.i2c.ninja>**
 
-No Dart? Fly with W A S D or the arrow keys. Space pauses.
+No Dart? Pick *Fly with the keyboard* in the menu, and fly with W A S D or the arrow keys, as a plane's stick: back (S or down) to climb. Space pauses.
 
 Connect the Dart. The first time, match the white plane in six poses, and the
 page works out how far off the sensor reads; it's kept for the next time. It

@@ -162,9 +162,8 @@ function keyDown(e) {
   if (e.code === 'Space' && flying.value && !opened.value) {
     e.preventDefault(); // nor press the button last clicked
     if (!e.repeat) paused.value = !paused.value;
-  } else if (steers(e.code) && !running.value && state.value !== 'connecting') {
+  } else if (steers(e.code) && byKeys.value) {
     e.preventDefault();
-    if (!byKeys.value) takeKeys();
     keys.press(e.code);
   }
 }
@@ -207,6 +206,7 @@ function forget() {
 
 const actions = computed(() => [
   ...(flying.value && !paused.value ? [{ name: 'Pause', run: () => { paused.value = true; } }] : []),
+  ...(hasKeys && !byKeys.value && state.value === 'idle' ? [{ name: 'Fly with the keyboard', keys: four.value, note: 'or the arrow keys, as a plane\'s stick: pull back to climb. Space to pause.', run: takeKeys }] : []),
   ...(byKeys.value ? [{ name: 'Back to the start', run: () => { byKeys.value = false; } }] : []),
   ...(running.value && values.value && !values.value.skipped ? [{ name: 'Your sensor\'s numbers', run: () => { opened.value = true; } }] : []),
   ...(running.value && values.value ? [{ name: values.value.skipped ? 'Calibrate' : 'Calibrate again', run: redo }] : []),
@@ -290,6 +290,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
     <div v-if="paused" class="cheer-place absolute flex flex-col items-center gap-3">
       <p class="text-5xl font-black tracking-tight text-white drop-shadow-lg" role="status">Paused</p>
       <button type="button" class="rounded-full bg-amber-300 px-6 py-3 text-lg font-bold text-slate-950 hover:bg-amber-200" @click="paused = false">Fly on</button>
+      <button v-if="byKeys" type="button" class="rounded-full bg-slate-900/70 px-5 py-2 font-semibold hover:bg-slate-900" @click="byKeys = false">Back to the start</button>
     </div>
 
     <div v-if="flash" :key="flash" class="flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" />
@@ -309,10 +310,6 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
           <p v-else class="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
             This browser has no Web Bluetooth. For a Dart, use Chrome or Edge, or Bluefy on an iPhone or iPad.
           </p>
-          <template v-if="hasKeys">
-            <button type="button" :class="button" @click="takeKeys">Fly with the keyboard</button>
-            <p class="text-sm text-slate-200"><kbd v-for="l in four" :key="l" class="mr-1 inline-block min-w-6 rounded border border-white/40 px-1 font-sans font-semibold">{{ l }}</kbd> or the arrow keys; Space to pause</p>
-          </template>
           <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="text-sm text-slate-200 underline hover:text-white">What's a Dart?</a>
         </template>
 

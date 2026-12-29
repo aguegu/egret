@@ -2,7 +2,7 @@
 // The menu, from the left: what can be done, the switches, the credits. A
 // <dialog>, so Esc, the focus and what's behind it are the browser's to mind.
 //   sensor: which, and its readings, connected;
-//   actions: [{ name, run }]; switches: [{ name, on, flip }];
+//   actions: [{ name, run, keys, note }], the last two if there's more to say; switches: [{ name, on, flip }];
 //   places: [{ name, on, run }]: where to fly, one of them;
 //   credits: the map data's, over a city
 import { ref } from 'vue';
@@ -32,7 +32,9 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-
         <button type="button" class="rounded-full p-2 leading-none hover:bg-white/10" aria-label="Close the menu" @click="close">✕</button>
       </div>
       <p v-if="sensor" class="mb-1 rounded-xl bg-white/10 px-3 py-2 text-sm tabular-nums">{{ sensor }}</p>
-      <button v-for="a in actions" :key="a.name" type="button" :class="row" @click="pick(a)">{{ a.name }}</button>
+      <button v-for="a in actions" :key="a.name" type="button" :class="row" :aria-label="a.name" :aria-description="a.note && `${a.keys.join(' ')} ${a.note}`" @click="pick(a)">
+        <span>{{ a.name }}<span v-if="a.note" class="mt-1 block text-sm font-normal text-slate-300"><kbd v-for="k in a.keys" :key="k" class="mr-1 inline-block min-w-6 rounded border border-white/40 px-1 text-center font-sans font-semibold">{{ k }}</kbd> {{ a.note }}</span></span>
+      </button>
       <hr v-if="actions.length" class="my-2 border-white/15">
       <div role="radiogroup" aria-label="Where to fly">
         <button v-for="p in places" :key="p.name" type="button" role="radio" :aria-checked="p.on" :class="row" @click="pick(p)">

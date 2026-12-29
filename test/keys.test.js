@@ -10,9 +10,9 @@ const flown = (codes, s = 3) => {
   return { f, keys };
 };
 
-test('W and up climb, S and down sink, A and left turn left, D and right turn right', () => {
-  for (const code of ['KeyW', 'ArrowUp']) assert.ok(flown([code]).f.altitude > 320, code);
-  for (const code of ['KeyS', 'ArrowDown']) assert.ok(flown([code]).f.altitude < 280, code);
+test('as a stick: W and up push the nose down, S and down pull it up; A and left turn left, D and right turn right', () => {
+  for (const code of ['KeyS', 'ArrowDown']) assert.ok(flown([code]).f.altitude > 320, code);
+  for (const code of ['KeyW', 'ArrowUp']) assert.ok(flown([code]).f.altitude < 280, code);
   for (const code of ['KeyA', 'ArrowLeft']) assert.ok(flown([code]).f.heading < -0.5, code);
   for (const code of ['KeyD', 'ArrowRight']) assert.ok(flown([code]).f.heading > 0.5, code);
   assert.ok(!steers('Space') && !steers('KeyP') && !steers('toString'));

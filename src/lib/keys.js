@@ -1,7 +1,9 @@
 // The keys as a hand: W A S D by where they are on the board, whatever it
 // types, or the arrows. It leans over and back in its own time, so a key is as
-// gentle as a sensor. W and up climb.
-const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1] }; // nose, right
+// gentle as a sensor. As a
+// plane's stick, the owner's choice: W and up push it, nose down; S and down
+// pull it, nose up.
+const WAYS = { KeyW: [-1, 0], ArrowUp: [-1, 0], KeyS: [1, 0], ArrowDown: [1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1] }; // nose, right
 const LEAN = Math.sin(28 * Math.PI / 180); // nearly all lib/flight.js takes
 const QUICK = 5; // 1/s
 
