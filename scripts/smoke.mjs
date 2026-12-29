@@ -352,9 +352,13 @@ async function cities() {
 // no Dart, no calibration: the keyboard
 async function byKeyboard() {
   const { page, errors, shot, card, menu, pick, goTo, soon, dials, altitude } = await open();
+  // a Dvorak board
+  await page.addInitScript(() => { navigator.keyboard.getLayoutMap = async () => new Map([['KeyW', ','], ['KeyA', 'a'], ['KeyS', 'o'], ['KeyD', 'e']]); });
   await page.goto(url);
   await soon(page.locator('.mask'), 'hidden');
   check(await soon(page.getByRole('button', { name: 'Fly with the keyboard' })), 'the card offers the keyboard');
+  check((await card.locator('kbd').allInnerTexts()).join(' ') === ', A O E', 'by the letters on this board');
+  await shot('dvorak');
   const until = (what, arg) => page.waitForFunction(what, arg, { timeout: 15000 }).then(() => true, () => false);
   const moved = ([from, way]) => (Number(document.querySelector('.instruments').innerText.match(/Altitude\s+(\d+)/)[1]) - from) * way > 5; // m
   await page.keyboard.down('ArrowRight');

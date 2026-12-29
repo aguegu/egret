@@ -16,7 +16,7 @@ import { Attitude } from './lib/attitude.js';
 import { AXES, correct } from './lib/calibration.js';
 import { canConnect } from './lib/dart.js';
 import { fly, takeOff } from './lib/flight.js';
-import { createKeys, steers } from './lib/keys.js';
+import { createKeys, letters, steers } from './lib/keys.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
@@ -149,6 +149,8 @@ async function takePhoto() {
 // the keys: flying without a Dart, and Space to pause with one too. The menu
 // open, or a shortcut of the browser's: not ours
 const keys = createKeys();
+const four = ref([]); // the keys' own letters
+letters().then((l) => { four.value = l; });
 const hasKeys = matchMedia('(any-hover: hover)').matches; // a mouse, so a keyboard: a phone isn't told of it
 function takeKeys() {
   readySound();
@@ -309,7 +311,7 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
           </p>
           <template v-if="hasKeys">
             <button type="button" :class="button" @click="takeKeys">Fly with the keyboard</button>
-            <p class="text-sm text-slate-200">W A S D or the arrow keys; Space to pause</p>
+            <p class="text-sm text-slate-200"><kbd v-for="l in four" :key="l" class="mr-1 inline-block min-w-6 rounded border border-white/40 px-1 font-sans font-semibold">{{ l }}</kbd> or the arrow keys; Space to pause</p>
           </template>
           <a href="https://i2c.ninja/dart" target="_blank" rel="noopener" class="text-sm text-slate-200 underline hover:text-white">What's a Dart?</a>
         </template>

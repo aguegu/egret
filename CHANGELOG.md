@@ -5,7 +5,8 @@ Newest first.
 ## 0.14.0 (not released yet)
 
 - **Flown by the keyboard too**, without a Dart: W A S D or the arrow keys, W
-  and up to climb. The Dart takes over once it's connected.
+  and up to climb. On another layout, the keys in the same places: the card
+  shows their own letters (Dvorak: , A O E). The Dart takes over once it's connected.
 - **Pause**: Space, or in the menu, with a Dart too.
 
 ## 0.13.0 (2026-12-29)

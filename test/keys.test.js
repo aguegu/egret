@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fly, takeOff } from '../src/lib/flight.js';
-import { createKeys, steers } from '../src/lib/keys.js';
+import { createKeys, letters, steers } from '../src/lib/keys.js';
 
 const flown = (codes, s = 3) => {
   const keys = createKeys(), f = takeOff();
@@ -31,4 +31,10 @@ test('it leans gently, and levels off once let go', () => {
   held.letGo();
   for (let t = 0; t < 3; t += 1 / 60) fly(f, held.up(1 / 60), 1 / 60);
   assert.ok(Math.abs(f.roll) < 0.01 && Math.abs(f.pitch) < 0.01 && Math.abs(f.turn) < 0.01);
+});
+
+test('the four keys by what they type here, W A S D when the browser can\'t say', async () => {
+  const dvorak = new Map([['KeyW', ','], ['KeyA', 'a'], ['KeyS', 'o'], ['KeyD', 'e']]);
+  assert.deepEqual(await letters({ getLayoutMap: async () => dvorak }), [',', 'A', 'O', 'E']);
+  for (const none of [null, {}, { getLayoutMap: async () => { throw new Error('not here'); } }]) assert.deepEqual(await letters(none), ['W', 'A', 'S', 'D']);
 });

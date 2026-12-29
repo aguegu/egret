@@ -5,6 +5,14 @@ const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0],
 const LEAN = Math.sin(28 * Math.PI / 180); // nearly all lib/flight.js takes
 const QUICK = 5; // 1/s
 
+// what those four keys type on this keyboard: , A O E on a Dvorak one. Chrome
+// and Edge tell; W A S D elsewhere
+const LETTERS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+export async function letters(board = globalThis.navigator?.keyboard) {
+  const map = await board?.getLayoutMap?.().catch(() => null);
+  return LETTERS.map((code) => (map?.get(code) ?? code.at(-1)).toUpperCase());
+}
+
 export const steers = (code) => Object.hasOwn(WAYS, code);
 
 export function createKeys() {
