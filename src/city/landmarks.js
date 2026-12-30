@@ -5,7 +5,7 @@ import { CanvasTexture, CylinderGeometry, Group, LinearFilter, Mesh, MeshBasicMa
 
 const TALL_PX = 44; // a sign's height on the page
 const SHARP = 3; // the picture's px to a page's
-const OVER = 45, POLE_M = 1.2; // m: a sign's height over what's there; the pole's radius
+const OVER = 45, POLE_M = 1.2; // m: a sign's height; the pole's radius
 const SEEN_FROM = 2700, SEEN_M = 2100; // m: it comes out of the mist between the two
 const NEAR_M = 60, CLOSE_M = 160; // and thins out again, flown into
 const LOCAL = '800 19px system-ui, sans-serif', NAME = '600 12px system-ui, sans-serif';
@@ -38,12 +38,11 @@ function sign({ name, local }) {
   return { map, wide };
 }
 
-// in the city's axes; a child of what draw.js gives; top(x, z): m, of what
-// stands there
-export function createLandmarks(city, top = () => 0) {
+// in the city's axes; a child of what draw.js gives
+export function createLandmarks(city) {
   const object = new Group(), pole = new CylinderGeometry(POLE_M, POLE_M, 1, 6).translate(0, 0.5, 0);
   const all = city.places.map((p) => {
-    const { map, wide } = sign(p), high = top(p.x, p.z) + OVER;
+    const { map, wide } = sign(p), high = OVER;
     const face = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, sizeAttenuation: false, fog: false }));
     face.center.set(0.5, 0);
     face.position.set(p.x, high, p.z);

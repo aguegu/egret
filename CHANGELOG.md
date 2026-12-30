@@ -2,14 +2,8 @@
 
 Newest first.
 
-## 0.16.0 (not released yet)
+## 0.16.0 (2026-12-30)
 
-- **3D buildings**, a switch in the menu over a city, off at first: Fuzhou's,
-  Shanghai's and Guangzhou's stand up as plain blocks, their roofs lighter than
-  their walls (Fuzhou's old quarters: white walls, dark tiles), on the same map with its names and metro. Most heights are
-  estimated. Fetched only when switched on, 0.6 to 0.9 MB a city.
-- The plane keeps above them, and starts climbing early for the tall ones:
-  Shanghai Tower is 630 m. The landmarks' signs stand over the roofs.
 - **Sharp roads**: drawn as lines, not in the ground's picture, so no more
   steps along them, from near or far; on the mini map too. A city is a little less
   to fetch.

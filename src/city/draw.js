@@ -1,7 +1,6 @@
-// A packed city drawn with Three.js: createCity() gives { object, stand, update, dispose }.
+// A packed city drawn with Three.js: createCity() gives { object, update, dispose }.
 import * as THREE from 'three';
 import { AIR } from './air.js';
-import { createHouses, TALL_MIST } from './houses.js';
 import { createMetro, lineColour } from './metro.js';
 import { createNames } from './names.js';
 import { createStreets } from './streets.js';
@@ -129,30 +128,16 @@ export function createCity(city, look) {
   const own = [createGround(city, look, air), createMetro(city.metro, look, air), names.mesh]; // the signs are added by others
   const streets = createStreets(city.roads, look, air);
   object.add(...own, streets.object);
-  let houses = null;
-
-  // blocks.js's buildings on it, or null: the flat map
-  function stand(blocks) {
-    if (houses) {
-      object.remove(houses.object);
-      houses.dispose();
-    }
-    houses = blocks && createHouses(blocks, look, air);
-    if (houses) object.add(houses.object);
-    air.reach.value = houses ? TALL_MIST : MIST;
-  }
 
   // x, z: what's looked at; heading: which way, 0 along +x
   function update(time, x, z, heading) {
     names.turn(heading);
     air.clock.value = time;
     air.focus.value.set(x, z);
-    streets.update(x, z, air.reach.value);
-    houses?.update(x, z);
+    streets.update(x, z, MIST);
   }
 
   function dispose() {
-    houses?.dispose();
     streets.dispose();
     for (const o of own) {
       o.geometry.dispose();
@@ -160,5 +145,5 @@ export function createCity(city, look) {
       o.material.dispose();
     }
   }
-  return { object, stand, update, dispose };
+  return { object, update, dispose };
 }

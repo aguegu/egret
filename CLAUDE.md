@@ -34,13 +34,11 @@ before.
   `draw.js`, its roads as lines (`<slug>.roads`, `roads.js`, drawn by `streets.js`), its landmarks by `landmarks.js`, its
   roads', water's, peaks', places' and parks' names by `names.js` (placed by `scripts/names.mjs`), the metro by `metro.js` (`scripts/metro.mjs`), `picture.js` for the map. Its axes are x east, z south; the
   scene's x north, z east (`toCity`). Cities are
-  flat maps at first, the owner's choice. The menu's *3D buildings* stands
-  `<slug>.blocks` on them, fetched only then: `blocks.js` (the file),
-  `houses.js` (plain blocks, no windows; roofs lighter than walls, but the old quarters' dark),
-  `skyline.js` (what the plane keeps above).
+  flat maps, the owner's choice; 3D buildings, a switch, wait on branch
+  `3d-buildings`, not to be released before the owner says.
 - To add or remake a city: `cities/<slug>.js` (centre, landmarks: at least
   1000 m inside the edge), then `scripts/fetch.mjs`, `pack.mjs`, `metro.mjs`,
-  `names.mjs`, `blocks.mjs`, in that order (each says what it needs; `raw/` isn't
+  `names.mjs`, in that order (each says what it needs; `raw/` isn't
   committed; don't refetch without a reason), then `place.js` and
   `test/city.test.js`. Published maps are regulated in mainland China: the
   owner decides before a release.

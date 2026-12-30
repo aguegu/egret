@@ -6,11 +6,6 @@ export default {
   local: '福州',
   centre: [26.075, 119.305],
   half: 5600, // metres from the centre to each edge
-  // the old quarters: low houses, [lat, lon, radius in metres]
-  old: [
-    [26.0851, 119.2920, 330],
-    [26.0555, 119.3010, 260],
-  ],
   places: [
     { name: 'Three Lanes and Seven Alleys', local: '三坊七巷', at: [26.08510, 119.29198] },
     { name: 'West Lake', local: '西湖', at: [26.09731, 119.28351] },

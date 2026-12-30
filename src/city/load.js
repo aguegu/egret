@@ -1,6 +1,5 @@
 // A city (format.js), fetched and unpacked, with its names and its metro.
 // Its own axes are x east, z south; the scene's are x north, z east.
-import { readBlocks } from './blocks.js';
 import { readCity } from './format.js';
 import { readRoads } from './roads.js';
 
@@ -36,6 +35,3 @@ export async function loadCity(slug, tell) {
   const [city, roads, names, metro] = await Promise.all([file('city', 0), file('roads', 1), json('names'), json('metro')]);
   return { ...readCity(city), roads: readRoads(roads), names, metro };
 }
-
-// its buildings (blocks.js)
-export const loadBlocks = async (slug, tell) => readBlocks(await unpacked(await get(`${slug}.blocks`), tell));

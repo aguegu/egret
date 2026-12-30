@@ -2,7 +2,7 @@
 
 ## Map data
 
-The city files (`public/cities/`, buildings and all), [ODbL 1.0](public/cities/LICENSE.md),
+The city files (`public/cities/`), [ODbL 1.0](public/cities/LICENSE.md),
 are made from:
 
 - [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
@@ -15,9 +15,6 @@ are made from:
   CC BY 4.0.
 - [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
   on AWS (Mapzen and its sources): the ground's height, for woods on steep slopes.
-- [GHS-BUILT-H R2023A](https://doi.org/10.2905/85005901-3A49-48DD-9D19-6261354F56FE),
-  © European Union, Joint Research Centre, CC BY 4.0: how high the buildings
-  are round about, for likely heights where the map has none.
 
 ## The rest
 
