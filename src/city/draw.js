@@ -126,8 +126,9 @@ export function createCity(city, look) {
   const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, clock: { value: 0 } };
   const object = new THREE.Group();
   const names = createNames(city.names, [...look.inks, ...city.metro.map((l) => lineColour(l.colour, look))], look.halo, air);
-  const own = [createGround(city, look, air), createStreets(city.roads, look, air), createMetro(city.metro, look, air), names.mesh]; // the signs are added by others
-  object.add(...own);
+  const own = [createGround(city, look, air), createMetro(city.metro, look, air), names.mesh]; // the signs are added by others
+  const streets = createStreets(city.roads, look, air);
+  object.add(...own, streets.object);
   let houses = null;
 
   // blocks.js's buildings on it, or null: the flat map
@@ -146,11 +147,13 @@ export function createCity(city, look) {
     names.turn(heading);
     air.clock.value = time;
     air.focus.value.set(x, z);
+    streets.update(x, z, air.reach.value);
     houses?.update(x, z);
   }
 
   function dispose() {
     houses?.dispose();
+    streets.dispose();
     for (const o of own) {
       o.geometry.dispose();
       for (const { value } of Object.values(o.material.uniforms)) if (value?.isTexture) value.dispose();
