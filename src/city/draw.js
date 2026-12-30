@@ -170,82 +170,70 @@ function createGround(city, look, air) {
 
 function buildingMaterial(look, air) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...air, walls: { value: list(look.walls) }, roofs: { value: list(look.roofs) }, dark: { value: one(look.shade) }, lamps: { value: look.lamps } },
+    uniforms: { ...air, walls: { value: list(look.walls) }, roofs: { value: list(look.roofs) }, dark: { value: one(look.shade) } },
     vertexShader: /* glsl */`
-      attribute vec4 face; // along the wall, up it, how lit (0-1; 2: a roof), the building's height
+      attribute vec2 face; // up the wall, m; how lit (0-1; 2: a roof)
       attribute float look;
       uniform vec3 walls[9];
       uniform vec3 roofs[9];
       varying vec3 at;
-      varying vec4 side;
+      varying vec2 side;
       varying vec3 paint;
-      varying float own;
       void main() {
         at = position;
         side = face;
-        int k = int(look + 0.01);
-        own = fract(look * 16.0);
-        paint = face.z > 1.5 ? roofs[k] : walls[k];
+        int k = int(look + 0.5);
+        paint = face.y > 1.5 ? roofs[k] : walls[k];
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`
       ${AIR}
       uniform vec3 dark;
-      uniform float lamps;
-      varying vec4 side;
+      varying vec2 side;
       varying vec3 paint;
-      varying float own;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec3 c = paint;
-        if (side.z < 1.5) {
-          c *= mix(mix(dark, vec3(1.0), 0.42), vec3(1.0), side.z);
-          c *= 0.86 + 0.14 * smoothstep(0.0, 9.0, side.y);
-          vec2 room = side.xy / vec2(3.4, 3.0);
-          float sharp = 1.0 - smoothstep(0.25, 0.8, max(fwidth(room.x), fwidth(room.y)));
-          vec2 in_ = abs(fract(room) - 0.5);
-          float pane = step(in_.x, 0.30) * step(in_.y, 0.27) * step(3.0, side.w - side.y + 2.6) * step(9.0, side.w);
-          c = mix(c, c * mix(dark, vec3(1.0), 0.30), mix(0.27 * step(9.0, side.w), pane * 0.62, sharp));
-          float lit = step(0.62, hash(floor(room) + own * 91.0));
-          c += lamps * vec3(1.0, 0.72, 0.36) * mix(0.10, pane * lit * 0.85, sharp) * step(0.0, side.y);
+        if (side.y < 1.5) {
+          c *= mix(mix(dark, vec3(1.0), 0.42), vec3(1.0), side.y);
+          c *= 0.86 + 0.14 * smoothstep(0.0, 9.0, side.x);
         }
         gl_FragColor = vec4(air(c), 1.0);
       }`,
   });
 }
 
-// one cell's buildings as one mesh: walls and flat roofs
+// one cell's buildings as one mesh: plain walls and flat roofs
 function buildCell(city, cell, material) {
   const position = [], face = [], look = [], index = [];
-  const put = (x, y, z, along, up, lit, height, kind) => {
+  const put = (x, y, z, up, lit, kind) => {
     position.push(x, y, z);
-    face.push(along, up, lit, height);
+    face.push(up, lit);
     look.push(kind);
     return look.length - 1;
   };
   for (const { height, look: kind, ring } of cell.buildings) {
     let low = Infinity;
     for (const [x, z] of ring) low = Math.min(low, groundAt(city, x, z));
-    const top = low + height, own = kind + (Math.abs(Math.round(ring[0][0] * 2 + ring[0][1] * 6)) % 15) / 256;
+    const top = low + height;
     const outline = ring.map(([x, z]) => new THREE.Vector2(x, z));
     if (THREE.ShapeUtils.isClockWise(outline)) outline.reverse();
     const first = look.length;
-    for (const { x, y: z } of outline) put(x, top, z, 0, height, 2, height, own);
+    for (const { x, y: z } of outline) put(x, top, z, height, 2, kind);
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline, [])) index.push(first + a, first + c, first + b);
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i], b = outline[(i + 1) % outline.length], d = a.distanceTo(b);
       if (!d) continue;
       const lit = Math.max(0, 0.42 + 0.58 * (((b.y - a.y) * SUN.x - (b.x - a.x) * SUN.y) / d));
-      const o = put(a.x, low - SKIRT, a.y, 0, -SKIRT, lit, height, own);
-      put(b.x, low - SKIRT, b.y, d, -SKIRT, lit, height, own);
-      put(b.x, top, b.y, d, height, lit, height, own);
-      put(a.x, top, a.y, 0, height, lit, height, own);
+      const o = put(a.x, low - SKIRT, a.y, -SKIRT, lit, kind);
+      put(b.x, low - SKIRT, b.y, -SKIRT, lit, kind);
+      put(b.x, top, b.y, height, lit, kind);
+      put(a.x, top, a.y, height, lit, kind);
       index.push(o, o + 2, o + 1, o, o + 3, o + 2);
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('face', new THREE.Float32BufferAttribute(face, 4));
+  geometry.setAttribute('face', new THREE.Float32BufferAttribute(face, 2));
   geometry.setAttribute('look', new THREE.Float32BufferAttribute(look, 1));
   geometry.setIndex(index);
   return new THREE.Mesh(geometry, material);

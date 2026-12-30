@@ -12,7 +12,6 @@ export const LOOKS = {
     foam: '#cfeadd',
     shade: '#5c6f8c',
     light: 1,
-    lamps: 0,
   },
   night: {
     haze: '#22395a',
@@ -24,6 +23,5 @@ export const LOOKS = {
     foam: '#3f6f7c',
     shade: '#0c1828',
     light: 0.9,
-    lamps: 1,
   },
 };
