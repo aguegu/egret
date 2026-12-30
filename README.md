@@ -14,7 +14,8 @@ needs a browser with Web Bluetooth: Chrome or Edge, or Bluefy on an iPhone or
 iPad.
 
 It can be installed (the browser's own menu: *Install* or *Add to home screen*)
-and works offline once visited; each city once it's been flown over.
+and works offline once visited; each city once it's been flown over,
+its 3D buildings (a switch in the menu) once they've been shown.
 
 ## Run it
 

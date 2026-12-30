@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 0.16.0 (not released yet)
+
+- **3D buildings**, a switch in the menu over a city, off at first: Fuzhou's,
+  Shanghai's and Guangzhou's stand up as plain blocks, their roofs lighter than
+  their walls, on the same map with its names and metro. Most heights are
+  estimated. Fetched only when switched on, 0.6 to 0.9 MB a city.
+- The plane keeps above them, and starts climbing early for the tall ones:
+  Shanghai Tower is 630 m. The landmarks' signs stand over the roofs.
+
 ## 0.15.0 (2026-12-29)
 
 - **Make your own**: `skills/tilt-game/`, for a coding agent to make a game of

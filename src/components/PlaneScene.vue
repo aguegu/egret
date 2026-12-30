@@ -29,6 +29,7 @@ const props = defineProps({
   dark: { type: Boolean, required: true },
   place: { type: Object, required: true }, // lib/place.js's
   city: { type: Object, default: null }, // its file, over a city
+  blocks: { type: Object, default: null }, // and its buildings, if they stand
   space: { type: Boolean, required: true }, // the grid, not the clouds
 });
 
@@ -329,15 +330,23 @@ function build() {
   if (town) {
     scene.remove(town.object);
     signs.dispose();
+    signs = null;
     town.dispose();
   }
   dome.material.uniforms.mist.value = props.city ? CITY_MIST : 0;
   town = props.city && createCity(props.city, LOOKS[props.dark ? 'night' : 'day']);
   if (!town) return;
   town.object.rotation.y = -Math.PI / 2; // its x is east, the scene's is north
-  signs = createLandmarks(props.city);
-  town.object.add(signs.object);
   scene.add(town.object);
+  stand();
+}
+// its buildings, or not; the signs over them
+function stand() {
+  signs?.dispose();
+  if (signs) town.object.remove(signs.object);
+  town.stand(props.blocks);
+  signs = createLandmarks(props.city, props.blocks?.top);
+  town.object.add(signs.object);
 }
 
 // the flat islands or the hills, each made when first wanted; or a city
@@ -361,9 +370,14 @@ function lay() {
   sea.material.map.repeat.setScalar((2 * FAR) / TILE_M);
   sea.material.needsUpdate = true;
 }
-watch(() => props.place, () => {
+watch(() => [props.place, props.blocks], ([to], [from]) => {
   if (broken) emit('drawn');
   if (!renderer) return;
+  if (to === from) {
+    unseen = 2;
+    stand();
+    return;
+  }
   lay();
   resize();
 });

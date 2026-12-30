@@ -1,7 +1,7 @@
 {
   "name": "egret",
   "private": true,
-  "version": "0.15.0",
+  "version": "0.16.0",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Calibrate an MPU-6050 on a Dart, over Bluetooth, in the browser",
@@ -26,6 +26,7 @@
     "@vitejs/plugin-vue": "6.1.2",
     "eslint": "10.17.0",
     "eslint-plugin-vue": "10.14.0",
+    "geotiff": "3.0.5",
     "globals": "17.15.1",
     "pbf": "5.2.1",
     "playwright-core": "1.66.1",

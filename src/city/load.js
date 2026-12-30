@@ -1,5 +1,6 @@
 // A city (format.js), fetched and unpacked, with its names and its metro.
 // Its own axes are x east, z south; the scene's are x north, z east.
+import { readBlocks } from './blocks.js';
 import { readCity } from './format.js';
 
 export const toCity = (x, z) => [z, -x];
@@ -22,10 +23,15 @@ function counted(r, tell) {
   }));
 }
 
+const unpacked = async (r, tell) => new Uint8Array(await new Response(counted(r, tell).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+
 // tell(bytes): of the city's own file only, nearly all there is to fetch
 export async function loadCity(slug, tell) {
   const json = (what) => get(`${slug}.${what}.json`).then((f) => f.json());
   const [r, names, metro] = await Promise.all([get(`${slug}.city`), json('names'), json('metro')]);
-  const city = readCity(new Uint8Array(await new Response(counted(r, tell).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
+  const city = readCity(await unpacked(r, tell));
   return { ...city, names, metro };
 }
+
+// its buildings (blocks.js)
+export const loadBlocks = async (slug, tell) => readBlocks(await unpacked(await get(`${slug}.blocks`), tell));

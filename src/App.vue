@@ -20,7 +20,7 @@ import { createKeys, letters, steers } from './lib/keys.js';
 import { meterOn, setMeter } from './lib/perf.js';
 import { keep } from './lib/photo.js';
 import { createRun, POSITIONS } from './lib/positions.js';
-import { city, coming, failed, go, part, place, PLACES } from './lib/place.js';
+import { blocks, city, coming, failed, go, part, place, PLACES, setTall } from './lib/place.js';
 import { musicOn, play, playChime, readySound, soundFlight, soundOn, toggleMusic, toggleSound } from './lib/sound.js';
 import { anyKept, AS_IT_IS, calibrationFor, forgetCalibration, saveCalibration } from './lib/store.js';
 import { useTheme } from './lib/theme.js';
@@ -54,6 +54,8 @@ let fedWith = null; // the values its readings are corrected by
 const instruments = ref(null), map = ref(null);
 const LEVEL = [0, 0, 1], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flight = takeOff(), flownAt = 0, visit = createVisits();
+// what the plane keeps above: the hills, or a city's buildings
+const below = computed(() => place.value.below ?? (blocks.value ? (x, z) => blocks.value.over(...toCity(x, z)) : undefined));
 // nobody at the stick: a gentle sway
 const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45) * 0.14, 1]);
 // for the scene, each frame: which way is up in the sensor's axes, and the
@@ -61,7 +63,7 @@ const sway = (t) => (calm ? LEVEL : [Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.45
 function aim(now) {
   const waits = lost.value || calibrating.value || paused.value;
   const up = running.value ? (attitude.ready ? attitude.up(now) : LEVEL) : byKeys.value ? keys.up(waits ? 0 : Math.min(0.1, (now - flownAt) / 1000)) : sway(now / 1000);
-  if (!waits) fly(flight, up, (now - flownAt) / 1000, place.value.below, city.value?.half);
+  if (!waits) fly(flight, up, (now - flownAt) / 1000, below.value, city.value?.half);
   flownAt = now;
   if (flying.value) {
     instruments.value.show(flight);
@@ -124,7 +126,7 @@ watch(place, (p) => { // elsewhere: from its start
 
 // a mask over the page until the place is there to see
 const drawn = ref(false);
-watch(place, () => { drawn.value = false; });
+watch([place, blocks], ([to, standing], [from]) => { if (to !== from || standing) drawn.value = false; });
 const masked = computed(() => !drawn.value || !!coming.value || !!failed.value);
 const awaited = computed(() => PLACES.find((p) => p.key === (coming.value || failed.value)) ?? place.value);
 
@@ -214,6 +216,7 @@ const actions = computed(() => [
 ]);
 const sensorLine = computed(() => (running.value ? `Dart-${sensor.value.dart.slice(-4)} · ${sensor.value.chip}${rate.value ? ` · ${rate.value} readings/s` : ''}` : ''));
 const switches = computed(() => [
+  ...(city.value ? [{ name: '3D buildings', on: !!blocks.value, flip: () => setTall(!blocks.value) }] : []),
   { name: 'Sound', on: soundOn.value, flip: toggleSound },
   { name: 'Music', on: musicOn.value, flip: toggleMusic },
   { name: 'Night', on: dark.value, flip: toggle },
@@ -263,14 +266,14 @@ const button = 'rounded-full border border-white/40 px-4 py-1.5 text-sm font-sem
   <div class="fixed inset-0 overflow-hidden bg-linear-to-b from-sky-500 to-sky-200 text-white dark:from-slate-950 dark:to-sky-950">
     <div class="space absolute inset-0 bg-slate-950 transition-opacity duration-500 motion-reduce:transition-none" :class="{ 'opacity-0': !calibrating }" />
     <PlaneScene
-      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :place="place" :city="city"
+      ref="scene" class="absolute inset-0" :aim="aim" :covered="covered" :dark="dark" :place="place" :city="city" :blocks="blocks"
       :space="calibrating" :ghost="calibrating ? step.target?.key : null" :hold="step.hold" @drawn="drawn = true"
     />
 
     <GapFrame v-if="lost" :chip="sensor.chip" />
 
     <header ref="header" class="absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-3">
-      <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" :places="places" :credits="city?.credits" />
+      <SideMenu :sensor="sensorLine" :actions="actions" :switches="switches" :places="places" :credits="[...(city?.credits ?? []), ...(blocks?.credits ?? [])]" />
       <div class="flex items-center gap-3 transition-colors duration-500 dark:text-white" :class="calibrating ? 'text-white' : 'text-slate-950'">
         <span class="flex flex-col leading-none"><span class="text-[0.65rem] font-bold tracking-widest uppercase">Meshmass</span> <span class="text-xl leading-none font-black tracking-wide">Egret</span></span>
         <button type="button" class="rounded-full border-2 border-current p-2 hover:bg-white/25 disabled:opacity-40" :disabled="masked" aria-label="Take a photo" title="Take a photo" @click="takePhoto">

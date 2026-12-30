@@ -2,10 +2,10 @@
 // the fake Dart (?fake), lets it go through the six positions, and checks the
 // values found are the ones it was made with, that they're kept over a
 // reload, and that no error is thrown. Screenshots to SHOTS (default /tmp).
-// Five parts side by side, each its own browser storage: one calibrates and
-// flies, two start calibrated, one flies by the keyboard, one is the live site's, going offline.
+// Six parts side by side, each its own browser storage: one calibrates and
+// flies, two start calibrated, one flies by the keyboard, one over a city's buildings, one is the live site's, going offline.
 //
-//   npm run build && npm run smoke      (-- calibrate, places, cities, keys or offline: one part only)
+//   npm run build && npm run smoke      (-- calibrate, places, cities, buildings, keys or offline: one part only)
 //   CHROMIUM=/usr/bin/chromium npm run smoke   (playwright-core brings no browser)
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -264,6 +264,36 @@ async function partAndMeter() {
   await page.context().close(); // drawing no more, for the other parts' sake
 }
 
+// the switch for a city's buildings: over a city only, off at first
+async function buildings() {
+  const { page, errors, connect, shot, card, menu, flip, goTo, soon, altitude } = await open(SEED);
+  await page.setViewportSize({ width: 360, height: 480 });
+  const asked = [], mask = page.locator('.mask'), tall = page.getByRole('switch', { name: '3D buildings', includeHidden: true });
+  page.on('request', (r) => { if (r.url().endsWith('.blocks')) asked.push(r.url()); });
+  const isOn = async () => await tall.getAttribute('aria-checked') === 'true';
+  await page.goto(url);
+  await connect();
+  await soon(card, 'hidden');
+  check(await tall.count() === 0, 'no switch for buildings over the islands');
+  check(await goTo(/Shanghai/) && !await isOn() && !asked.length, 'over Shanghai it\'s there, off, and no buildings are fetched');
+  await flip('3D buildings');
+  check(await page.waitForFunction((e) => e.ariaChecked === 'true', await tall.elementHandle(), { timeout: 30000 }).then(() => true, () => false) && await soon(mask, 'hidden'), 'switched on, the buildings come');
+  await page.waitForTimeout(1500);
+  check(await altitude() > 60, `the plane above them: ${await altitude()} m`);
+  await shot('buildings');
+  await menu.click();
+  check(await page.getByText(/GHS-BUILT-H/).isVisible(), 'their heights credited');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  check(await soon(mask, 'hidden') && await isOn(), 'kept over a reload');
+  await flip('3D buildings');
+  check(!await isOn() && await mask.isHidden(), 'switched off, the flat map at once');
+  await page.waitForTimeout(500);
+  await shot('buildings-off');
+  check(!errors.length, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+  await page.context().close();
+}
+
 async function cities() {
   const { page, errors, connect, shot, card, menu, flip, goTo, soon, altitude, mapNow } = await open(SEED);
   await page.setViewportSize({ width: 360, height: 480 }); // small, as it's much to draw without a graphics card
@@ -481,7 +511,7 @@ async function offline() {
   }
 }
 
-const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities, keys: byKeyboard, offline };
+const PARTS = { calibrate: calibrateAndFly, places: partAndMeter, cities, buildings, keys: byKeyboard, offline };
 const parts = PARTS[process.argv[2]] ? [PARTS[process.argv[2]]] : Object.values(PARTS);
 try {
   for (const { reason } of await Promise.allSettled(parts.map((part) => part()))) if (reason) check(false, `stopped: ${reason.stack}`);

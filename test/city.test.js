@@ -2,10 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { readBlocks, writeBlocks } from '../src/city/blocks.js';
 import { readCity, writeCity } from '../src/city/format.js';
 import { toCity } from '../src/city/load.js';
+import { LOOKS } from '../src/city/looks.js';
+import { createSkyline } from '../src/city/skyline.js';
 import { GROUND } from '../src/city/ground.js';
-import { fly, takeOff } from '../src/lib/flight.js';
+import { CLEAR, fly, takeOff } from '../src/lib/flight.js';
 import { PLACES } from '../src/lib/place.js';
 
 const read = (file) => readFileSync(new URL(`../public/cities/${file}`, import.meta.url));
@@ -15,15 +18,41 @@ const CITIES = {
   shanghai: [['黄浦江', '南京西路', '延安高架路', '世纪大道', '陆家嘴站', '静安公园', '10号线'], ['1号线', '2号线', '3号线', '4号线', '6号线', '7号线', '8号线', '9号线', '10号线', '11号线', '12号线', '13号线', '14号线', '18号线']],
   guangzhou: [['珠江', '中山五路', '环市东路', '公园前站', '越秀公园', '广佛线'], ['1号线', '2号线', '3号线', '5号线', '6号线', '8号线', '10号线', '11号线', '12号线', '18号线', '22号线', '广佛线', '海珠有轨1号线', 'APM线']],
 };
-const cities = Object.entries(CITIES).map(([slug, [named, lines]]) => ({ slug, named, lines, city: readCity(gunzipSync(read(`${slug}.city`))) }));
+const cities = Object.entries(CITIES).map(([slug, [named, lines]]) => ({ slug, named, lines, city: readCity(gunzipSync(read(`${slug}.city`))), blocks: readBlocks(gunzipSync(read(`${slug}.blocks`))) }));
 
-test('the size told of each city is its file\'s', () => {
-  for (const { key, bytes } of PLACES.filter((p) => p.isCity)) assert.equal(bytes, read(`${key}.city`).length, key);
+test('the sizes told of each city are its files\'', () => {
+  for (const { key, bytes, blocks } of PLACES.filter((p) => p.isCity)) assert.deepEqual([bytes, blocks], [read(`${key}.city`).length, read(`${key}.blocks`).length], key);
 });
 
 test('a city is read back as written', () => {
   const { ground, ...header } = readCity(writeCity({ name: '福州', picture: 2 }, Uint8Array.from([0, 9, 12, 13])));
   assert.deepEqual([header, [...ground]], [{ name: '福州', picture: 2 }, [0, 9, 12, 13]]);
+});
+
+test('buildings are read back as written', () => {
+  const list = [
+    { height: 12, old: false, ring: [[-10.5, 4], [20, 4], [20, 30.5]] },
+    { height: 632, old: true, ring: [[-900, -401], [-880, -401], [-880, -380], [-900, -380]] },
+  ];
+  const { cells, ...header } = readBlocks(writeBlocks({ slug: '福州', cell: 400 }, list)), back = cells.flatMap((c) => c.buildings);
+  assert.deepEqual(header, { slug: '福州', cell: 400 });
+  assert.deepEqual(back.map(({ height, ring }) => ({ height, ring })), list.map(({ height, ring }) => ({ height, ring })));
+  assert.ok(back[0].look < 8);
+  assert.equal(back[1].look, 8);
+});
+
+test('every building has a wall and a roof to its colours, the roof the lighter', () => {
+  const bright = (hex) => [1, 3, 5].reduce((sum, k, i) => sum + parseInt(hex.slice(k, k + 2), 16) * [0.21, 0.72, 0.07][i], 0);
+  for (const { walls, roofs } of Object.values(LOOKS)) {
+    assert.deepEqual([walls.length, roofs.length], [9, 9]);
+    walls.forEach((w, i) => assert.ok(bright(roofs[i]) > bright(w), `${roofs[i]} on ${w}`));
+  }
+});
+
+test('the skyline: as high as the building; round it, slopes', () => {
+  const { top, over } = createSkyline({ cells: [{ buildings: [{ height: 600, ring: [[0, 0], [30, 0], [30, 30], [0, 30]] }] }] }, 2000);
+  assert.deepEqual([top(10, 10), top(100, 10), over(10, 10), over(1900, 10)], [600, 0, 600, 0]);
+  for (let x = 40; x < 1200; x += 40) assert.equal(over(x, 10), 600 - x / 2);
 });
 
 test('every city in the menu has its file, and a start inside it', () => {
@@ -32,7 +61,42 @@ test('every city in the menu has its file, and a start inside it', () => {
   for (const { start } of listed) assert.ok(Math.max(Math.abs(start.x), Math.abs(start.z)) < 4000);
 });
 
-for (const { slug, named, lines, city } of cities) {
+for (const { slug, named, lines, city, blocks } of cities) {
+  test(`${slug}: its buildings, the same houses, credited`, () => {
+    const all = blocks.cells.flatMap((c) => c.buildings);
+    assert.deepEqual([blocks.slug, all.length], [slug, blocks.count]);
+    assert.ok(Math.abs(all.length / city.houses - 1) < 0.05, `${all.length} for ${city.houses}`);
+    assert.ok(all.every((b) => b.height > 0 && b.height <= blocks.tallest && b.ring.length > 2));
+    assert.ok(blocks.credits.some((c) => c.includes('GHS-BUILT-H')));
+  });
+
+  test(`${slug}: over its buildings: never into one, gently, however tall`, () => {
+    const sky = createSkyline(blocks, city.half), below = (x, z) => sky.over(...toCity(x, z)), top = (x, z) => sky.top(...toCity(x, z));
+    const { start } = PLACES.find((p) => p.key === slug), towers = blocks.cells.flatMap((c) => c.buildings).sort((a, b) => b.height - a.height);
+    let nearest = Infinity, jump = 0, highest = 0;
+    for (let run = 0; run < 12; run++) {
+      const f = takeOff(start);
+      if (run) { // from 2 km off, straight at a tall one, this way and that
+        const [east, south] = towers[(run - 1) * 3].ring[0], way = run * 2.4, x = -south, z = east;
+        Object.assign(f, { x: x - Math.cos(way) * 2000, z: z - Math.sin(way) * 2000, heading: way });
+        if (Math.max(Math.abs(f.x), Math.abs(f.z)) > city.half - 1000) continue;
+        f.altitude = Math.max(f.altitude, below(f.x, f.z) + CLEAR);
+      }
+      assert.ok(f.altitude > below(f.x, f.z) + 15, `begins in one: ${f.altitude} m`);
+      const n = Math.hypot(0.64, 0.77), up = [-0.64 / n, 0, 0.77 / n]; // a dive, all the way
+      for (let i = 0; i < 60 * 80; i++) {
+        const was = f.altitude;
+        fly(f, up, 1 / 60, below, city.half);
+        nearest = Math.min(nearest, f.altitude - top(f.x, f.z));
+        jump = Math.max(jump, f.altitude - was);
+        highest = Math.max(highest, f.altitude);
+      }
+    }
+    assert.ok(nearest > 15, `${nearest} m`);
+    assert.ok(jump < 0.5, `${jump} m in a frame`);
+    assert.ok(highest > blocks.tallest, `went over the tallest: ${highest} m`);
+  });
+
   test(`${slug}: whole, credited, its houses, roads and water drawn`, () => {
     assert.equal(city.slug, slug);
     assert.equal(city.ground.length, city.picture ** 2);
