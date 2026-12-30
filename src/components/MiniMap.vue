@@ -5,7 +5,7 @@ import { onMounted, ref, watch } from 'vue';
 import { onMap, turnMap } from '../lib/map.js';
 import { pieceOf } from '../lib/photo.js';
 import { toCity } from '../city/load.js';
-import { cityPicture, OUTSIDE } from '../city/picture.js';
+import { cityPicture, drawRoads, OUTSIDE } from '../city/picture.js';
 import { groundPicture } from '../lib/ground.js';
 import { seaPicture } from '../lib/sea.js';
 import { TILE_M } from '../lib/terrain.js';
@@ -30,8 +30,9 @@ function draw() {
   s.imageSmoothingQuality = 'high';
   s.drawImage(props.city ? cityPicture(props.city) : props.place.key === 'hills' ? groundPicture() : seaPicture(), 0, 0, across, across);
   s.setTransform(across / tile, 0, 0, across / tile, across / 2, across / 2); // m
+  s.lineJoin = s.lineCap = 'round';
+  if (props.city) drawRoads(s, props.city.roads, tile / across);
   s.lineWidth = METRO_M;
-  s.lineJoin = 'round';
   for (const { colour, tracks } of props.city?.metro ?? []) {
     s.strokeStyle = colour;
     for (const t of tracks) {

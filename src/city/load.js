@@ -2,6 +2,7 @@
 // Its own axes are x east, z south; the scene's are x north, z east.
 import { readBlocks } from './blocks.js';
 import { readCity } from './format.js';
+import { readRoads } from './roads.js';
 
 export const toCity = (x, z) => [z, -x];
 
@@ -25,12 +26,15 @@ function counted(r, tell) {
 
 const unpacked = async (r, tell) => new Uint8Array(await new Response(counted(r, tell).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 
-// tell(bytes): of the city's own file only, nearly all there is to fetch
+// tell(bytes): of the city's own file and its roads', nearly all there is to fetch
 export async function loadCity(slug, tell) {
   const json = (what) => get(`${slug}.${what}.json`).then((f) => f.json());
-  const [r, names, metro] = await Promise.all([get(`${slug}.city`), json('names'), json('metro')]);
-  const city = readCity(await unpacked(r, tell));
-  return { ...city, names, metro };
+  const come = [0, 0], file = async (what, i) => unpacked(await get(`${slug}.${what}`), (bytes) => {
+    come[i] = bytes;
+    tell(come[0] + come[1]);
+  });
+  const [city, roads, names, metro] = await Promise.all([file('city', 0), file('roads', 1), json('names'), json('metro')]);
+  return { ...readCity(city), roads: readRoads(roads), names, metro };
 }
 
 // its buildings (blocks.js)

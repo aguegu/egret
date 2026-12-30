@@ -31,7 +31,7 @@ before.
   flight too, drawn by `src/lib/ground.js`, its trees by `src/lib/trees.js`, among them
   a few cherry groves in valleys, a surprise the map keeps to itself;
   or a city, `src/city/`: `public/cities/<slug>.city` (`format.js`), drawn by
-  `draw.js`, its landmarks by `landmarks.js`, its
+  `draw.js`, its roads as lines (`<slug>.roads`, `roads.js`, drawn by `streets.js`), its landmarks by `landmarks.js`, its
   roads', water's, peaks', places' and parks' names by `names.js` (placed by `scripts/names.mjs`), the metro by `metro.js` (`scripts/metro.mjs`), `picture.js` for the map. Its axes are x east, z south; the
   scene's x north, z east (`toCity`). Cities are
   flat maps at first, the owner's choice. The menu's *3D buildings* stands

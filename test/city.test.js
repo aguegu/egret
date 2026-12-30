@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readBlocks, writeBlocks } from '../src/city/blocks.js';
 import { readCity, writeCity } from '../src/city/format.js';
+import { Picture } from '../src/city/paint.js';
+import { paintRoads, readRoads, writeRoads } from '../src/city/roads.js';
 import { toCity } from '../src/city/load.js';
 import { LOOKS } from '../src/city/looks.js';
 import { createSkyline } from '../src/city/skyline.js';
@@ -18,15 +20,26 @@ const CITIES = {
   shanghai: [['黄浦江', '南京西路', '延安高架路', '世纪大道', '陆家嘴站', '静安公园', '10号线'], ['1号线', '2号线', '3号线', '4号线', '6号线', '7号线', '8号线', '9号线', '10号线', '11号线', '12号线', '13号线', '14号线', '18号线']],
   guangzhou: [['珠江', '中山五路', '环市东路', '公园前站', '越秀公园', '广佛线'], ['1号线', '2号线', '3号线', '5号线', '6号线', '8号线', '10号线', '11号线', '12号线', '18号线', '22号线', '广佛线', '海珠有轨1号线', 'APM线']],
 };
-const cities = Object.entries(CITIES).map(([slug, [named, lines]]) => ({ slug, named, lines, city: readCity(gunzipSync(read(`${slug}.city`))), blocks: readBlocks(gunzipSync(read(`${slug}.blocks`))) }));
+const cities = Object.entries(CITIES).map(([slug, [named, lines]]) => ({ slug, named, lines, city: readCity(gunzipSync(read(`${slug}.city`))), roads: readRoads(gunzipSync(read(`${slug}.roads`))), blocks: readBlocks(gunzipSync(read(`${slug}.blocks`))) }));
+// the ground with its roads on it
+for (const c of cities) {
+  const seen = Object.assign(new Picture(c.city.picture), { pixels: Uint8Array.from(c.city.ground) });
+  paintRoads(seen, c.roads, c.city.half);
+  c.seen = seen.pixels;
+}
 
 test('the sizes told of each city are its files\'', () => {
-  for (const { key, bytes, blocks } of PLACES.filter((p) => p.isCity)) assert.deepEqual([bytes, blocks], [read(`${key}.city`).length, read(`${key}.blocks`).length], key);
+  for (const { key, bytes, blocks } of PLACES.filter((p) => p.isCity)) assert.deepEqual([bytes, blocks], [read(`${key}.city`).length + read(`${key}.roads`).length, read(`${key}.blocks`).length], key);
 });
 
 test('a city is read back as written', () => {
   const { ground, ...header } = readCity(writeCity({ name: '福州', picture: 2 }, Uint8Array.from([0, 9, 12, 13])));
   assert.deepEqual([header, [...ground]], [{ name: '福州', picture: 2 }, [0, 9, 12, 13]]);
+});
+
+test('roads are read back as written', () => {
+  const lines = [{ kind: 9, width: 3.5, points: [-10.5, 4, 20, 4, 20, 30.5] }, { kind: 10, width: 24, points: [-5600, 900, 5600, -901] }];
+  assert.deepEqual(readRoads(writeRoads({ slug: '福州' }, lines)), lines);
 });
 
 test('buildings are read back as written', () => {
@@ -61,7 +74,7 @@ test('every city in the menu has its file, and a start inside it', () => {
   for (const { start } of listed) assert.ok(Math.max(Math.abs(start.x), Math.abs(start.z)) < 4000);
 });
 
-for (const { slug, named, lines, city, blocks } of cities) {
+for (const { slug, named, lines, city, blocks, roads, seen } of cities) {
   test(`${slug}: its buildings, the same houses, credited`, () => {
     const all = blocks.cells.flatMap((c) => c.buildings);
     assert.deepEqual([blocks.slug, all.length], [slug, blocks.count]);
@@ -103,7 +116,9 @@ for (const { slug, named, lines, city, blocks } of cities) {
     assert.ok(city.credits.some((c) => c.includes('OpenStreetMap')));
     assert.ok(city.houses > 10000);
     const share = new Array(14).fill(0);
-    for (const k of city.ground) share[k] += 1 / city.ground.length;
+    for (const k of seen) share[k] += 1 / seen.length;
+    assert.ok(!city.ground.some((k) => k >= GROUND.path && k <= GROUND.rail), 'roads as lines only');
+    assert.ok(roads.length > 5000 && roads.every((r, i) => r.kind >= GROUND.path && r.kind <= GROUND.rail && r.points.length >= 4 && r.width >= (roads[i - 1]?.width ?? 1)), 'the narrow first');
     assert.ok(share[GROUND.plot] > 0.05 && share[GROUND.plot] < 0.4 && share[GROUND.street] > 0.02 && share[GROUND.water] > 0.02, `${share}`);
   });
 
@@ -132,7 +147,7 @@ for (const { slug, named, lines, city, blocks } of cities) {
       if (kind >= 2) continue;
       all++;
       let road = false; // within a few metres
-      for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) road ||= (kind ? [GROUND.water] : [GROUND.path, GROUND.street, GROUND.avenue]).includes(city.ground[(px(z) + v) * city.picture + px(x) + u]);
+      for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) road ||= (kind ? [GROUND.water] : [GROUND.path, GROUND.street, GROUND.avenue]).includes(seen[(px(z) + v) * city.picture + px(x) + u]);
       on += road;
     }
     assert.ok(on > all * 0.93, `${on} of ${all}`);

@@ -1,4 +1,5 @@
-// A city's raw data (scripts/fetch.mjs) into one file, public/cities/<slug>.city
+// A city's raw data (scripts/fetch.mjs) into two files, public/cities/<slug>.city
+// (its ground) and <slug>.roads
 //   node scripts/pack.mjs fuzhou
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
@@ -9,10 +10,12 @@ import { frame, lonToTile, latToTile, tileToLat, tileToLon } from '../src/city/g
 import { GROUND as G } from '../src/city/ground.js';
 import { Picture } from '../src/city/paint.js';
 import { writeCity } from '../src/city/format.js';
+import { writeRoads } from '../src/city/roads.js';
 
 const PICTURE = 4096;
 const RELIEF = 281; // points a side: the ground's height, to tell wooded slopes
 const DEM_Z = 13;
+const OFF = 0.4; // m: a road's points nearer than this to the line without them aren't kept
 const SMALLEST = 14; // m²: smaller footprints are left out
 const WOOD_SLOPE = 0.22;
 const WIDTH = { motorway: 24, trunk: 22, primary: 18, secondary: 14, tertiary: 11, minor: 7, service: 5, track: 4, path: 3, raceway: 8, pier: 6 };
@@ -78,6 +81,17 @@ async function relief() {
   return out;
 }
 
+// a line without the points it does as well without
+function straightened(points) {
+  const [a, b] = [points[0], points.at(-1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let most = 0, at = 0;
+  points.forEach(([x, z], i) => {
+    const off = d ? Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / d : Math.hypot(x - a[0], z - a[1]);
+    if (off > most) [most, at] = [off, i];
+  });
+  return most > OFF ? [...straightened(points.slice(0, at + 1)).slice(0, -1), ...straightened(points.slice(at))] : [a, b];
+}
+
 // --- the ground's picture
 const px = (v) => ((v + half) / (2 * half)) * PICTURE;
 const scale = PICTURE / (2 * half); // pixels a metre
@@ -85,7 +99,8 @@ const toPicture = ([x, z]) => [px(x), px(z)];
 const picture = new Picture(PICTURE);
 const LANDUSE = { residential: G.built, commercial: G.built, retail: G.built, industrial: G.built, school: G.built, university: G.built, college: G.built, hospital: G.built, railway: G.built, cemetery: G.grass, pitch: G.pitch, track: G.pitch, playground: G.pitch, stadium: G.pitch, quarry: G.rock };
 const LANDCOVER = { grass: G.grass, wood: G.wood, sand: G.sand, rock: G.rock, farmland: G.grass, wetland: G.grass };
-const painted = [[], [], [], [], []]; // in the order they're laid down
+const painted = [[], [], [], []]; // in the order they're laid down
+const roads = [];
 for await (const { features, place } of tiles('osm')) {
   const lay = (order, layer, kind) => {
     for (const f of features(layer)) {
@@ -105,12 +120,12 @@ for await (const { features, place } of tiles('osm')) {
     if (!width) continue;
     const value = rail ? G.rail : AVENUES.includes(kind) ? G.avenue : kind === 'path' || kind === 'pier' ? G.path : G.street;
     for (const line of f.loadGeometry()) {
-      const metres = line.map(place(f.extent));
-      painted[4].push([width, () => picture.stroke(metres.map(toPicture), width * (ramp ? 0.5 : 1) * scale, value)]);
+      const points = straightened(line.map(place(f.extent)));
+      if (points.some((p) => Math.max(...p.map(Math.abs)) < half)) roads.push({ kind: value, width: width * (ramp ? 0.5 : 1), points: points.flat() });
     }
   }
 }
-for (const order of painted.slice(0, 4)) for (const paint of order) paint();
+for (const order of painted) for (const paint of order) paint();
 say('water and green painted');
 
 const heights = await relief();
@@ -126,11 +141,10 @@ for (let k = 0; k < PICTURE; k += 4) { // steep and unmapped: wooded
     for (let b = k; b < k + 4; b++) for (let a = i; a < i + 4; a++) if (picture.pixels[b * PICTURE + a] === G.land) picture.pixels[b * PICTURE + a] = G.wood;
   }
 }
-painted[4].sort((a, b) => a[0] - b[0]);
-for (const [, paint] of painted[4]) paint();
-say('relief and roads');
+roads.sort((a, b) => a.width - b.width || a.kind - b.kind);
+say(`relief, and ${roads.length} roads`);
 
-// --- the houses' outlines, on what isn't a road, a railway or water
+// --- the houses' outlines, on what isn't water
 const houses = new Picture(PICTURE), seen = new Set();
 let count = 0;
 for await (const { features, place } of tiles('overture')) {
@@ -153,8 +167,9 @@ for (let k = 0; k < houses.pixels.length; k++) if (houses.pixels[k] && picture.p
 say(`${count} houses`);
 
 const sources = JSON.parse(await readFile(new URL('sources.json', raw)));
+const LICENCE = 'ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/';
 const bytes = writeCity({
-  format: 2,
+  format: 3,
   slug: city.slug,
   name: city.name,
   local: city.local,
@@ -164,7 +179,7 @@ const bytes = writeCity({
   houses: count,
   places: city.places.map(({ at, ...p }) => { const [x, z] = toXZ(...at); return { ...p, x: Math.round(x), z: Math.round(z) }; }),
   sources,
-  licence: 'ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/',
+  licence: LICENCE,
   credits: [
     '© OpenStreetMap contributors, ODbL, openstreetmap.org/copyright',
     'Tiles: OpenFreeMap, © OpenMapTiles',
@@ -175,3 +190,6 @@ const bytes = writeCity({
 const packed = gzipSync(bytes, { level: 9 });
 await writeFile(new URL(`../public/cities/${slug}.city`, import.meta.url), packed);
 say(`${slug}.city: ${(packed.length / 1e6).toFixed(2)} MB (${(bytes.length / 1e6).toFixed(1)} unpacked)`);
+const lines = gzipSync(writeRoads({ slug, count: roads.length, licence: LICENCE }, roads), { level: 9 });
+await writeFile(new URL(`../public/cities/${slug}.roads`, import.meta.url), lines);
+say(`${slug}.roads: ${lines.length} bytes, ${roads.reduce((n, r) => n + r.points.length / 2 - 1, 0)} stretches`);

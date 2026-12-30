@@ -10,6 +10,9 @@ Newest first.
   estimated. Fetched only when switched on, 0.6 to 0.9 MB a city.
 - The plane keeps above them, and starts climbing early for the tall ones:
   Shanghai Tower is 630 m. The landmarks' signs stand over the roofs.
+- **Sharp roads**: drawn as lines, not in the ground's picture, so no more
+  steps along them, from near or far; on the mini map too. A city is a little less
+  to fetch.
 
 ## 0.15.0 (2026-12-29)
 

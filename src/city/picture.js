@@ -5,8 +5,28 @@ const PX = 1024;
 
 export const OUTSIDE = LOOKS.day.haze;
 
+const COLOURS = LOOKS.day.ground;
+
+// onto it, in metres; dot: m, a dot of it: no road's thinner, but fainter
+export function drawRoads(g, roads, dot) {
+  let was = '';
+  for (const { kind, width, points } of roads) { // one path to each kind and width
+    if (was !== `${kind} ${width}`) {
+      if (was) g.stroke();
+      was = `${kind} ${width}`;
+      g.beginPath();
+      g.strokeStyle = COLOURS[kind];
+      g.lineWidth = Math.max(width, dot);
+      g.globalAlpha = Math.min(1, width / dot);
+    }
+    for (let i = 0; i < points.length; i += 2) g[i ? 'lineTo' : 'moveTo'](points[i], points[i + 1]);
+  }
+  if (was) g.stroke();
+  g.globalAlpha = 1;
+}
+
 export function cityPicture({ ground, picture: n }) {
-  const colours = LOOKS.day.ground.map((hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+  const colours = COLOURS.map((hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PX;
   const g = canvas.getContext('2d'), image = g.createImageData(PX, PX), step = n / PX;

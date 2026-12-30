@@ -8,13 +8,13 @@ import { groundAt } from './terrain.js';
 
 const KEY = 'egret/place', TALL_KEY = 'egret/buildings';
 // start: where a flight begins, in the scene's axes (x north, z east);
-// bytes, blocks: its files' sizes, for how much has come: not every server tells it
+// bytes: the sizes of its ground and roads, blocks: of its buildings, for how much has come: not every server tells it
 export const PLACES = [
   { key: 'islands', name: 'Islands' },
   { key: 'hills', name: 'Hills', below: groundAt },
-  { key: 'fuzhou', name: 'Fuzhou 福州', isCity: true, bytes: 1212028, blocks: 592962, start: { x: -2900, z: 600, heading: -0.44 } },
-  { key: 'shanghai', name: 'Shanghai 上海', isCity: true, bytes: 1745797, blocks: 913006, start: { x: -900, z: 0, heading: 0.93 } },
-  { key: 'guangzhou', name: 'Guangzhou 广州', isCity: true, bytes: 1525305, blocks: 931181, start: { x: -1900, z: -300, heading: 0.6 } },
+  { key: 'fuzhou', name: 'Fuzhou 福州', isCity: true, bytes: 1012868, blocks: 592962, start: { x: -2900, z: 600, heading: -0.44 } },
+  { key: 'shanghai', name: 'Shanghai 上海', isCity: true, bytes: 1495667, blocks: 913006, start: { x: -900, z: 0, heading: 0.93 } },
+  { key: 'guangzhou', name: 'Guangzhou 广州', isCity: true, bytes: 1342625, blocks: 931181, start: { x: -1900, z: -300, heading: 0.6 } },
 ];
 
 export const place = shallowRef(PLACES[0]); // shown now

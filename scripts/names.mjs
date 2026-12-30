@@ -11,6 +11,8 @@ import { gunzipSync } from 'node:zlib';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 import { readCity } from '../src/city/format.js';
+import { Picture } from '../src/city/paint.js';
+import { paintRoads, readRoads } from '../src/city/roads.js';
 import { frame, tileToLat, tileToLon } from '../src/city/geo.js';
 
 const SIZE = { motorway: 34, trunk: 34, primary: 32, secondary: 28, tertiary: 21, minor: 15 }; // m
@@ -58,8 +60,10 @@ const slug = process.argv[2];
 if (!slug) throw new Error('which city? node scripts/names.mjs fuzhou');
 const raw = new URL(`../raw/${slug}/osm/`, import.meta.url), at = (ext) => new URL(`../public/cities/${slug}.${ext}`, import.meta.url);
 const { centre, half, ground, picture, places: landmarks } = readCity(gunzipSync(readFileSync(at('city')))), { toXZ } = frame(centre);
+const seen = Object.assign(new Picture(picture), { pixels: Uint8Array.from(ground) }); // its bridges on the water
+paintRoads(seen, readRoads(gunzipSync(readFileSync(at('roads')))), half);
 const WATER = 12; // src/city/looks.js's
-const isWater = (x, z) => ground[Math.floor(((z + half) / (2 * half)) * picture) * picture + Math.floor(((x + half) / (2 * half)) * picture)] === WATER;
+const isWater = (x, z) => seen.pixels[Math.floor(((z + half) / (2 * half)) * picture) * picture + Math.floor(((x + half) / (2 * half)) * picture)] === WATER;
 
 // the Chinese of it alone: some have the English in the same field
 const chinese = (p) => [p['name:zh'], p['name:nonlatin'], p.name].map((n) => n?.match(/[\p{Script=Han}\d]*\p{Script=Han}+[\p{Script=Han}\d]*/u)?.[0]).find(Boolean);

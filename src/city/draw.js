@@ -4,6 +4,7 @@ import { AIR } from './air.js';
 import { createHouses, TALL_MIST } from './houses.js';
 import { createMetro, lineColour } from './metro.js';
 import { createNames } from './names.js';
+import { createStreets } from './streets.js';
 
 const MIST = 4600; // m from the eye's focus: all is mist, the sky's own colour, no horizon
 const FAR_PICTURE = 2048; // the ground's far-off copy, averaged and mipmapped
@@ -117,6 +118,7 @@ function createGround(city, look, air) {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
+  mesh.renderOrder = -2; // the streets are laid on it next
   return mesh;
 }
 
@@ -124,7 +126,7 @@ export function createCity(city, look) {
   const air = { haze: { value: one(look.haze) }, focus: { value: new THREE.Vector2() }, reach: { value: MIST }, edge: { value: city.half }, clock: { value: 0 } };
   const object = new THREE.Group();
   const names = createNames(city.names, [...look.inks, ...city.metro.map((l) => lineColour(l.colour, look))], look.halo, air);
-  const own = [createGround(city, look, air), createMetro(city.metro, look, air), names.mesh]; // the signs are added by others
+  const own = [createGround(city, look, air), createStreets(city.roads, look, air), createMetro(city.metro, look, air), names.mesh]; // the signs are added by others
   object.add(...own);
   let houses = null;
 
