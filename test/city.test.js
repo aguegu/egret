@@ -54,11 +54,11 @@ test('buildings are read back as written', () => {
   assert.equal(back[1].look, 8);
 });
 
-test('every building has a wall and a roof to its colours, the roof the lighter', () => {
+test('every building has a wall and a roof to its colours, the roof the lighter; in the old quarters the wall', () => {
   const bright = (hex) => [1, 3, 5].reduce((sum, k, i) => sum + parseInt(hex.slice(k, k + 2), 16) * [0.21, 0.72, 0.07][i], 0);
   for (const { walls, roofs } of Object.values(LOOKS)) {
     assert.deepEqual([walls.length, roofs.length], [9, 9]);
-    walls.forEach((w, i) => assert.ok(bright(roofs[i]) > bright(w), `${roofs[i]} on ${w}`));
+    walls.forEach((w, i) => assert.ok((bright(roofs[i]) > bright(w)) === (i < 8), `${roofs[i]} on ${w}`));
   }
 });
 

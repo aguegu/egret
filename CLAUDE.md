@@ -36,7 +36,7 @@ before.
   scene's x north, z east (`toCity`). Cities are
   flat maps at first, the owner's choice. The menu's *3D buildings* stands
   `<slug>.blocks` on them, fetched only then: `blocks.js` (the file),
-  `houses.js` (plain blocks, no windows; roofs lighter than walls),
+  `houses.js` (plain blocks, no windows; roofs lighter than walls, but the old quarters' dark),
   `skyline.js` (what the plane keeps above).
 - To add or remake a city: `cities/<slug>.js` (centre, landmarks: at least
   1000 m inside the edge), then `scripts/fetch.mjs`, `pack.mjs`, `metro.mjs`,
